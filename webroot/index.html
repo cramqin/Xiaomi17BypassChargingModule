@@ -1054,7 +1054,7 @@
           <span>Target Battery Level</span>
           <span id="batteryTargetLabel" class="slider-val">80%</span>
         </div>
-        <input type="range" id="batteryTargetSlider" min="80" max="100" step="1" value="80" oninput="onBatteryTargetSlider(this.value)">
+        <input type="range" id="batteryTargetSlider" min="80" max="100" step="1" value="80" oninput="onBatteryTargetSlider(this.value)" onchange="onBatteryTargetCommit(this.value)">
       </div>
     </div>
 
@@ -1743,13 +1743,33 @@
       }
     }
 
-    async function onBatteryTargetSlider(val) {
+    let batterySliderDebounce = null;
+    function onBatteryTargetSlider(val) {
+      val = parseInt(val);
       document.getElementById('batteryTargetLabel').textContent = val + '%';
+      if (state && state.config) {
+        state.config.battery_bypass_level = val;
+      }
+      clearTimeout(batterySliderDebounce);
+      batterySliderDebounce = setTimeout(async () => {
+        if (hasKsu()) {
+          await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass config BATTERY_BYPASS_LEVEL ' + val);
+        }
+        setTimeout(fetchStatus, 300);
+      }, 150);
+    }
+
+    async function onBatteryTargetCommit(val) {
+      clearTimeout(batterySliderDebounce);
+      val = parseInt(val);
+      document.getElementById('batteryTargetLabel').textContent = val + '%';
+      if (state && state.config) {
+        state.config.battery_bypass_level = val;
+      }
       if (hasKsu()) {
         await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass config BATTERY_BYPASS_LEVEL ' + val);
-      } else {
-        state.config.battery_bypass_level = parseInt(val);
       }
+      setTimeout(fetchStatus, 300);
     }
 
     // Polling loop

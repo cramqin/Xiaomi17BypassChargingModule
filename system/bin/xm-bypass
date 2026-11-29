@@ -296,6 +296,28 @@ set_config_val() {
         echo "${key}=${val}" >> "$cfg"
     fi
     echo "[✓] Config updated: ${key}=${val}"
+
+    # If battery target was raised above current level or disabled, immediately disengage bypass
+    if [ "$key" = "BATTERY_BYPASS_LEVEL" ] || [ "$key" = "BATTERY_BYPASS_ENABLED" ]; then
+        local cap=$(cat "$BATTERY_CAPACITY" 2>/dev/null || echo 0)
+        local target_lvl=$(grep "^BATTERY_BYPASS_LEVEL=" "$cfg" 2>/dev/null | cut -d= -f2)
+        local target_en=$(grep "^BATTERY_BYPASS_ENABLED=" "$cfg" 2>/dev/null | cut -d= -f2)
+        if [ "$target_en" = "0" ] || ( [ -n "$target_lvl" ] && [ "$cap" -lt "$target_lvl" ] ); then
+            local man_ov=$(cat /data/adb/xm_bypass/manual_override 2>/dev/null || echo "none")
+            if [ "$man_ov" != "force_on" ]; then
+                echo "bypass all 1" > "$MCA_NODE" 2>/dev/null
+                echo "test all 1" > "$MCA_NODE" 2>/dev/null
+            fi
+        fi
+    fi
+
+    # Wake daemon immediately to evaluate config update
+    if [ -f "$PID_FILE" ]; then
+        local pid=$(cat "$PID_FILE" 2>/dev/null)
+        if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+            kill -USR1 "$pid" 2>/dev/null
+        fi
+    fi
 }
 
 scan_installed_games() {
