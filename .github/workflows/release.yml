@@ -6,6 +6,9 @@ on:
       - 'v*'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -24,6 +27,7 @@ jobs:
             config \
             scripts \
             system \
+            webroot \
             -x "*.git*" "*build.sh*" "*.DS_Store*"
           echo "ZIP_NAME=$ZIP_NAME" >> $GITHUB_ENV
 
