@@ -3,7 +3,8 @@
 # Build script to generate Magisk / KernelSU / APatch installable ZIP
 #
 
-OUTPUT_NAME="Xiaomi-Surge-MCA-Bypass-v1.2.0.zip"
+VERSION=$(grep '^version=' module.prop | cut -d= -f2)
+OUTPUT_NAME="Xiaomi-Surge-MCA-Bypass-${VERSION}.zip"
 
 rm -f "$OUTPUT_NAME"
 

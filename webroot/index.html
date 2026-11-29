@@ -749,69 +749,130 @@
       setTimeout(() => t.classList.remove('show'), 2000);
     }
 
+    function hasKsu() {
+      return (typeof window.ksu !== 'undefined' && window.ksu && typeof window.ksu.exec === 'function') ||
+             (typeof ksu !== 'undefined' && ksu && typeof ksu.exec === 'function');
+    }
+
+    function getKsuBridge() {
+      if (typeof window.ksu !== 'undefined' && window.ksu && typeof window.ksu.exec === 'function') return window.ksu;
+      if (typeof ksu !== 'undefined' && ksu && typeof ksu.exec === 'function') return ksu;
+      return null;
+    }
+
     var ENV = 'export PATH=/system/bin:/system/xbin:/vendor/bin:/data/adb/ksu/bin:/data/adb/ap/bin:/data/adb/magisk:$PATH; ';
     var cbSeq = 0;
     function runCommand(cmd) {
       return new Promise(function (resolve) {
-        if (typeof window.ksu === 'undefined' || !window.ksu || typeof window.ksu.exec !== 'function') {
-          resolve({ errno: 1, stdout: '', stderr: 'no ksu' });
+        var bridge = getKsuBridge();
+        if (!bridge) {
+          resolve({ errno: 1, stdout: '', stderr: 'no_ksu_bridge' });
           return;
         }
+
         var name = 'xm_cb_' + Date.now() + '_' + (cbSeq++);
+        var resolved = false;
+
+        var timer = setTimeout(function () {
+          if (!resolved) {
+            resolved = true;
+            try { delete window[name]; } catch (e) { window[name] = undefined; }
+            resolve({ errno: -1, stdout: '', stderr: 'timeout' });
+          }
+        }, 4000);
+
         window[name] = function (errno, stdout, stderr) {
-          try { delete window[name]; } catch (e) { window[name] = undefined; }
-          resolve({ errno: errno, stdout: stdout || '', stderr: stderr || '' });
+          if (!resolved) {
+            resolved = true;
+            clearTimeout(timer);
+            try { delete window[name]; } catch (e) { window[name] = undefined; }
+            resolve({ errno: errno, stdout: stdout || '', stderr: stderr || '' });
+          }
         };
+
         try {
-          window.ksu.exec(ENV + cmd, '{}', name);
+          var ret = bridge.exec(ENV + cmd, '{}', name);
+          if (ret && typeof ret.then === 'function') {
+            ret.then(function (res) {
+              if (!resolved) {
+                resolved = true;
+                clearTimeout(timer);
+                try { delete window[name]; } catch (e) { window[name] = undefined; }
+                resolve(res || { errno: 0, stdout: '', stderr: '' });
+              }
+            }).catch(function (err) {
+              if (!resolved) {
+                resolved = true;
+                clearTimeout(timer);
+                try { delete window[name]; } catch (e) { window[name] = undefined; }
+                resolve({ errno: -1, stdout: '', stderr: String(err) });
+              }
+            });
+          }
         } catch (err) {
-          try { delete window[name]; } catch (e) { window[name] = undefined; }
-          resolve({ errno: 1, stdout: '', stderr: String(err) });
+          if (!resolved) {
+            resolved = true;
+            clearTimeout(timer);
+            try { delete window[name]; } catch (e) { window[name] = undefined; }
+            resolve({ errno: 1, stdout: '', stderr: String(err) });
+          }
         }
       });
     }
 
     async function fetchStatus() {
       let data = null;
-      if (typeof window.ksu !== 'undefined' && window.ksu && typeof window.ksu.exec === 'function') {
-        document.getElementById('modeBanner').style.display = 'none';
-        const res = await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass status --json');
-        if (res && res.stdout) {
-          try {
-            data = JSON.parse(res.stdout);
-          } catch(e) {
-            console.error('Failed to parse json:', res.stdout);
+      try {
+        if (hasKsu()) {
+          document.getElementById('modeBanner').style.display = 'none';
+          const res = await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass status --json');
+          if (res && res.stdout) {
+            try {
+              const startIdx = res.stdout.indexOf('{');
+              const endIdx = res.stdout.lastIndexOf('}');
+              if (startIdx !== -1 && endIdx !== -1) {
+                data = JSON.parse(res.stdout.slice(startIdx, endIdx + 1));
+              } else {
+                data = JSON.parse(res.stdout.trim());
+              }
+            } catch (jsonErr) {
+              document.getElementById('statusPillText').textContent = 'JSON Err';
+            }
+          } else if (res && res.stderr) {
+            document.getElementById('statusPillText').textContent = 'KSU: ' + res.stderr.slice(0, 14);
+          }
+        } else {
+          // Root is offline after reboot: show interactive preview banner
+          document.getElementById('modeBanner').style.display = 'block';
+          if (!state) {
+            data = {
+              battery: {
+                capacity: 52,
+                status: "Discharging",
+                current_ua: 344000,
+                current_ma: 344,
+                temp_raw: 375,
+                voltage_raw: 3950000
+              },
+              usb: { online: 0 },
+              bypass: { active: false },
+              foreground_app: "com.mobile.legends",
+              config: {
+                only_screen_on: 1,
+                game_bypass: 1,
+                games_list: "com.mobile.legends,com.miHoYo.GenshinImpact,com.tencent.tmgp.pubgmhd",
+                temp_trigger_enabled: 1,
+                temp_limit: 420,
+                charge_limit_enabled: 1,
+                charge_limit: 80
+              }
+            };
+          } else {
+            data = state;
           }
         }
-      } else {
-        // Root is offline after reboot: show interactive preview banner
-        document.getElementById('modeBanner').style.display = 'block';
-        if (!state) {
-          data = {
-            battery: {
-              capacity: 64,
-              status: "Charging",
-              current_ua: -2867000,
-              current_ma: -2867,
-              temp_raw: 361,
-              voltage_raw: 4120000
-            },
-            usb: { online: 1 },
-            bypass: { active: false },
-            foreground_app: "com.mobile.legends",
-            config: {
-              only_screen_on: 1,
-              game_bypass: 1,
-              games_list: "com.mobile.legends,com.miHoYo.GenshinImpact,com.tencent.tmgp.pubgmhd",
-              temp_trigger_enabled: 1,
-              temp_limit: 420,
-              charge_limit_enabled: 1,
-              charge_limit: 80
-            }
-          };
-        } else {
-          data = state;
-        }
+      } catch (err) {
+        document.getElementById('statusPillText').textContent = 'Err: ' + String(err).slice(0, 14);
       }
 
       if (data) {
@@ -824,6 +885,7 @@
       if (!state) return;
 
       const isBypass = state.bypass.active;
+      const isUsbOn = state.usb.online === 1;
       const curMa = state.battery.current_ma;
       const voltV = (state.battery.voltage_raw / 1000000).toFixed(2);
       const tempC = (state.battery.temp_raw / 10).toFixed(1);
@@ -832,17 +894,17 @@
       // Calculate Watts: P = (V * I)
       const curA = Math.abs(curMa) / 1000;
       let watts = (voltV * curA).toFixed(1);
-      if (isBypass) {
+      if (isBypass && isUsbOn) {
         watts = "0.0";
       }
 
       // 1. Header Pill
       const pill = document.getElementById('statusPill');
       const pillText = document.getElementById('statusPillText');
-      if (isBypass) {
+      if (isBypass && isUsbOn) {
         pill.className = 'status-pill active';
         pillText.textContent = 'Bypass Active';
-      } else if (state.usb.online) {
+      } else if (isUsbOn) {
         pill.className = 'status-pill';
         pillText.textContent = 'Fast Charging';
       } else {
@@ -853,7 +915,9 @@
       // 2. Main Switch
       document.getElementById('mainBypassSwitch').checked = isBypass;
       document.getElementById('mainToggleTitle').textContent = isBypass ? "Bypass Active" : "Bypass Inactive";
-      document.getElementById('mainToggleSubtitle').textContent = isBypass ? "Power drawn 100% from USB cable" : "Charging battery normally";
+      document.getElementById('mainToggleSubtitle').textContent = isBypass 
+        ? "Power drawn 100% from USB cable" 
+        : (isUsbOn ? "Charging battery normally" : "Device running on battery power");
 
       // 3. Gauges (4 Rings)
       // Battery %
@@ -863,10 +927,10 @@
 
       // Watts
       document.getElementById('gaugeWattsVal').textContent = watts;
-      const wattsPct = isBypass ? 0 : Math.min(parseFloat(watts) / 35, 1);
+      const wattsPct = (isBypass && isUsbOn) ? 0 : Math.min(parseFloat(watts) / 35, 1);
       const wattsOffset = CIRCLE_CIRCUMFERENCE - (CIRCLE_CIRCUMFERENCE * wattsPct);
       document.getElementById('gaugeWattsProg').style.strokeDashoffset = wattsOffset;
-      document.getElementById('gaugeWattsProg').style.stroke = isBypass ? "#00C853" : "#FF6900";
+      document.getElementById('gaugeWattsProg').style.stroke = (isBypass && isUsbOn) ? "#00C853" : (isUsbOn ? "#FF6900" : "#AF52DE");
 
       // Temp
       document.getElementById('gaugeTempVal').textContent = tempC;
@@ -882,13 +946,20 @@
       document.getElementById('gaugeVoltProg').style.strokeDashoffset = voltOffset;
 
       // 4. Device Specs Card
-      if (isBypass) {
+      if (isBypass && isUsbOn) {
         document.getElementById('infoChargeRate').textContent = "0.0 W (Pass-through)";
         document.getElementById('infoChargeRateSub').textContent = "0 mA battery current · 0 heat";
         document.getElementById('infoPowerDest').textContent = "Logic Board Only";
         document.getElementById('infoPowerDestSub').textContent = "Battery cells disconnected";
         document.getElementById('destIcon').textContent = "📱";
         document.getElementById('destText').textContent = "Direct Pass-Through";
+      } else if (!isUsbOn) {
+        document.getElementById('infoChargeRate').textContent = `${watts} W (Discharging)`;
+        document.getElementById('infoChargeRateSub').textContent = `${Math.abs(curMa)} mA system draw`;
+        document.getElementById('infoPowerDest').textContent = "Phone System";
+        document.getElementById('infoPowerDestSub').textContent = "Supplying from battery cells";
+        document.getElementById('destIcon').textContent = "🔋";
+        document.getElementById('destText').textContent = "Battery Drain";
       } else {
         document.getElementById('infoChargeRate').textContent = `⚡ ${watts} W`;
         document.getElementById('infoChargeRateSub').textContent = `${Math.abs(curMa)} mA charging current`;
@@ -898,12 +969,12 @@
         document.getElementById('destText').textContent = "Battery Cells";
       }
 
-      if (state.usb.online) {
+      if (isUsbOn) {
         document.getElementById('infoUsbStatus').textContent = "USB-C Fast Charger Connected";
         document.getElementById('infoUsbSub').textContent = isBypass ? "Powering device directly from cable" : "HyperCharge Fast Charging";
       } else {
-        document.getElementById('infoUsbStatus').textContent = "Battery Discharging";
-        document.getElementById('infoUsbSub').textContent = "Running on battery power";
+        document.getElementById('infoUsbStatus').textContent = "Battery Discharging (Unplugged)";
+        document.getElementById('infoUsbSub').textContent = "Running on battery power · Plug in charger for bypass";
       }
 
       // 5. Config switches
@@ -941,7 +1012,7 @@
 
     async function toggleMainBypass() {
       const next = !document.getElementById('mainBypassSwitch').checked;
-      if (window.ksu && window.ksu.exec) {
+      if (hasKsu()) {
         const cmd = next ? 'sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass on' : 'sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass off';
         await runCommand(cmd);
       } else {
@@ -955,8 +1026,8 @@
     }
 
     async function updateConfig(key, val) {
-      if (window.ksu && window.ksu.exec) {
-        await runCommand(`su -c 'sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass config ${key} ${val}'`);
+      if (hasKsu()) {
+        await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass config ' + key + ' ' + val);
       } else {
         if (key === 'ONLY_SCREEN_ON') state.config.only_screen_on = val;
         if (key === 'GAME_BYPASS_ENABLED') state.config.game_bypass = val;
@@ -970,8 +1041,8 @@
 
     async function onTempSlider(val) {
       document.getElementById('tempLimitLabel').textContent = val + '°C';
-      if (window.ksu && window.ksu.exec) {
-        await runCommand(`sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass temp ${val}`);
+      if (hasKsu()) {
+        await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass temp ' + val);
       } else {
         state.config.temp_limit = val * 10;
       }
@@ -979,8 +1050,8 @@
 
     async function onChargeSlider(val) {
       document.getElementById('chargeLimitLabel').textContent = val + '%';
-      if (window.ksu && window.ksu.exec) {
-        await runCommand(`sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass limit ${val}`);
+      if (hasKsu()) {
+        await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass limit ' + val);
       } else {
         state.config.charge_limit = parseInt(val);
       }
@@ -989,8 +1060,8 @@
     async function promptAddGame() {
       const pkg = prompt("Enter package name to auto-bypass (e.g. com.mobile.legends):", state ? state.foreground_app : "");
       if (pkg && pkg.trim()) {
-        if (window.ksu && window.ksu.exec) {
-          await runCommand(`sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass game-add ${pkg.trim()}`);
+        if (hasKsu()) {
+          await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass game-add ' + pkg.trim());
         } else {
           state.config.games_list += ',' + pkg.trim();
           renderState();
@@ -1003,8 +1074,8 @@
     async function removeGame(pkg) {
       if (confirm("Remove " + pkg + " from auto-bypass list?")) {
         const cur = (state.config.games_list || "").split(',').map(s => s.trim()).filter(s => s && s !== pkg).join(',');
-        if (window.ksu && window.ksu.exec) {
-          await runCommand(`sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass config GAME_LIST '"${cur}"'`);
+        if (hasKsu()) {
+          await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass config GAME_LIST \'"' + cur + '"\'');
         } else {
           state.config.games_list = cur;
           renderState();
