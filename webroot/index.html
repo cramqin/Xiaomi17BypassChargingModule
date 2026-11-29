@@ -1755,6 +1755,14 @@
     // Polling loop
     fetchStatus();
     setInterval(fetchStatus, 3000);
+
+    // Immediate refresh on screen wake or tab focus
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        fetchStatus();
+      }
+    });
+    window.addEventListener('focus', fetchStatus);
   </script>
 </body>
 </html>

@@ -244,25 +244,19 @@ manage_daemon() {
 
     case "$action" in
         start)
-            if [ -f "$PID_FILE" ] && kill -0 "$(cat "$PID_FILE" 2>/dev/null)" 2>/dev/null; then
-                echo "[!] Daemon is already running (PID $(cat "$PID_FILE"))."
-                return
-            fi
+            pkill -9 -f bypass_daemon.sh 2>/dev/null
             mkdir -p /data/adb/xm_bypass
             nohup sh "$daemon_script" > "$LOG_FILE" 2>&1 &
             echo $! > "$PID_FILE"
             echo "[✓] Daemon started (PID $(cat "$PID_FILE"))."
             ;;
         stop)
+            pkill -9 -f bypass_daemon.sh 2>/dev/null
             if [ -f "$PID_FILE" ]; then
-                local pid=$(cat "$PID_FILE")
-                kill -9 "$pid" 2>/dev/null
+                kill -9 "$(cat "$PID_FILE" 2>/dev/null)" 2>/dev/null
                 rm -f "$PID_FILE"
-                echo "[✓] Daemon stopped (PID $pid killed)."
-            else
-                killall -9 xm_bypass_daemon bypass_daemon.sh 2>/dev/null
-                echo "[✓] Daemon stopped."
             fi
+            echo "[✓] Daemon stopped."
             # Restore normal charging vote on stop
             if [ -f "$MCA_NODE" ]; then
                 echo "bypass all 1" > "$MCA_NODE" 2>/dev/null

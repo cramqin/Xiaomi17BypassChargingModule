@@ -23,6 +23,7 @@ chmod 0755 "$MODDIR/scripts/bypass_daemon.sh"
 
 # Start background monitoring daemon
 if [ -f "$MODDIR/scripts/bypass_daemon.sh" ]; then
+    pkill -9 -f bypass_daemon.sh 2>/dev/null
     nohup sh "$MODDIR/scripts/bypass_daemon.sh" > /data/adb/xm_bypass/daemon.log 2>&1 &
     echo $! > /data/adb/xm_bypass/daemon.pid
 fi
