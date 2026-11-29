@@ -19,12 +19,10 @@
       <td><img src="assets/screenshot_fast_charging.jpg" width="340" alt="Fast Charging"></td>
     </tr>
     <tr>
-      <th align="center">🧊 Smart Automation & Thermal Cooldown</th>
-      <th align="center">🎮 Game & Multitasking Detection</th>
+      <th colspan="2" align="center">🧊 Smart Automation & Thermal Cooldown</th>
     </tr>
     <tr>
-      <td><img src="assets/screenshot_smart_automation.jpg" width="340" alt="Smart Automation"></td>
-      <td><img src="assets/screenshot_game_multitasking.jpg" width="340" alt="Game Detection"></td>
+      <td colspan="2" align="center"><img src="assets/screenshot_smart_automation.jpg" width="340" alt="Smart Automation"></td>
     </tr>
   </table>
 </div>
