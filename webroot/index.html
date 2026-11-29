@@ -7,15 +7,17 @@
   <style>
     :root {
       --bg: #000000;
-      --card-bg: rgba(28, 28, 32, 0.75);
+      --card-bg: rgba(28, 28, 34, 0.78);
       --card-border: rgba(255, 255, 255, 0.08);
+      --card-inner: rgba(255, 255, 255, 0.04);
       --mi-orange: #FF6900;
       --mi-orange-glow: rgba(255, 105, 0, 0.25);
       --mi-green: #00C853;
       --mi-green-glow: rgba(0, 200, 83, 0.25);
       --mi-blue: #0A84FF;
+      --mi-purple: #AF52DE;
       --text-pri: #FFFFFF;
-      --text-sec: rgba(255, 255, 255, 0.55);
+      --text-sec: rgba(255, 255, 255, 0.65);
       --text-muted: rgba(255, 255, 255, 0.35);
       --radius-lg: 24px;
       --radius-md: 16px;
@@ -35,7 +37,7 @@
       color: var(--text-pri);
       font-family: -apple-system, BlinkMacSystemFont, "MiSans", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       padding: 16px;
-      padding-bottom: 40px;
+      padding-bottom: 50px;
       max-width: 480px;
       margin: 0 auto;
       overflow-x: hidden;
@@ -46,7 +48,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 12px 4px 20px 4px;
+      padding: 8px 4px 18px 4px;
     }
 
     .header-title {
@@ -118,11 +120,43 @@
       justify-content: space-between;
     }
 
-    /* Live Gauges Row */
+    /* Big Main Action Button */
+    .main-toggle-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 20px;
+      background: linear-gradient(135deg, rgba(35, 35, 42, 0.95), rgba(22, 22, 26, 0.95));
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-lg);
+      margin-bottom: 14px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .main-toggle-card:active {
+      transform: scale(0.985);
+    }
+
+    .main-toggle-info h3 {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .main-toggle-info p {
+      font-size: 12px;
+      color: var(--text-sec);
+    }
+
+    /* 4-Column Live Hardware Grid */
     .gauges-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
     }
 
     .gauge-item {
@@ -134,8 +168,8 @@
 
     .gauge-svg-wrap {
       position: relative;
-      width: 82px;
-      height: 82px;
+      width: 68px;
+      height: 68px;
     }
 
     .gauge-svg {
@@ -147,15 +181,15 @@
     .gauge-bg {
       fill: none;
       stroke: rgba(255, 255, 255, 0.08);
-      stroke-width: 6;
+      stroke-width: 5.5;
     }
 
     .gauge-prog {
       fill: none;
-      stroke-width: 6;
+      stroke-width: 5.5;
       stroke-linecap: round;
-      stroke-dasharray: 226;
-      stroke-dashoffset: 70;
+      stroke-dasharray: 188;
+      stroke-dashoffset: 50;
       transition: stroke-dashoffset 0.6s ease, stroke 0.3s ease;
     }
 
@@ -172,51 +206,107 @@
     }
 
     .gauge-val {
-      font-size: 17px;
+      font-size: 15px;
       font-weight: 700;
       letter-spacing: -0.5px;
     }
 
     .gauge-unit {
-      font-size: 10px;
+      font-size: 9px;
       color: var(--text-sec);
-      font-weight: 500;
+      font-weight: 600;
+      margin-top: -2px;
     }
 
     .gauge-label {
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 600;
       color: var(--text-sec);
-      margin-top: 8px;
+      margin-top: 6px;
     }
 
-    /* Big Main Action Button */
-    .main-toggle-card {
+    /* Miuix Device Info Table */
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .info-cell {
+      background: var(--card-inner);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .info-cell-full {
+      grid-column: span 2;
+    }
+
+    .info-cell-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-sec);
+      margin-bottom: 4px;
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      padding: 16px 20px;
-      background: linear-gradient(135deg, rgba(35, 35, 42, 0.9), rgba(24, 24, 28, 0.9));
-      border: 1px solid var(--card-border);
-      border-radius: var(--radius-lg);
-      margin-bottom: 14px;
-      cursor: pointer;
-      transition: all 0.25s ease;
+      gap: 5px;
     }
 
-    .main-toggle-card:active {
-      transform: scale(0.985);
-    }
-
-    .main-toggle-info h3 {
-      font-size: 17px;
+    .info-cell-value {
+      font-size: 14px;
       font-weight: 700;
-      margin-bottom: 3px;
+      color: var(--text-pri);
+      letter-spacing: -0.2px;
     }
 
-    .main-toggle-info p {
-      font-size: 12px;
+    .info-cell-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Power Flow Visualizer */
+    .flow-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 14px 4px;
+    }
+
+    .flow-node {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 600;
       color: var(--text-sec);
+      gap: 6px;
+    }
+
+    .flow-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .flow-arrow {
+      font-size: 14px;
+      color: var(--mi-green);
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.4; transform: scale(0.95); }
+      50% { opacity: 1; transform: scale(1.05); }
     }
 
     /* Miuix Switch */
@@ -371,44 +461,17 @@
       font-weight: 600;
     }
 
-    /* Power Visualizer */
-    .flow-card {
-      display: flex;
-      align-items: center;
-      justify-content: space-around;
-      padding: 16px 8px;
-    }
-
-    .flow-node {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
+    /* Mode Banner */
+    .mode-banner {
       font-size: 11px;
-      font-weight: 600;
-      color: var(--text-sec);
-      gap: 6px;
-    }
-
-    .flow-icon {
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.06);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 18px;
-    }
-
-    .flow-arrow {
-      font-size: 14px;
-      color: var(--mi-green);
-      animation: pulse 1.5s infinite;
-    }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 0.4; transform: scale(0.95); }
-      50% { opacity: 1; transform: scale(1.05); }
+      padding: 6px 12px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      display: none;
+      text-align: center;
+      background: rgba(255, 105, 0, 0.15);
+      color: var(--mi-orange);
+      border: 1px solid rgba(255, 105, 0, 0.3);
     }
 
     /* Toast */
@@ -450,6 +513,10 @@
     </div>
   </div>
 
+  <div id="modeBanner" class="mode-banner">
+    📱 Interactive Preview Mode (Root offline after reboot)
+  </div>
+
   <!-- Main Action Card -->
   <div class="main-toggle-card" onclick="toggleMainBypass()">
     <div class="main-toggle-info">
@@ -462,16 +529,16 @@
     </label>
   </div>
 
-  <!-- Live Gauges Card -->
+  <!-- Live 4-Gauge Hardware Row -->
   <div class="card">
     <div class="card-title">Live Hardware Telemetry</div>
     <div class="gauges-grid">
       <!-- Battery % -->
       <div class="gauge-item">
         <div class="gauge-svg-wrap">
-          <svg class="gauge-svg" viewBox="0 0 80 80">
-            <circle class="gauge-bg" cx="40" cy="40" r="36"></circle>
-            <circle id="gaugeBatteryProg" class="gauge-prog" stroke="#00C853" cx="40" cy="40" r="36"></circle>
+          <svg class="gauge-svg" viewBox="0 0 68 68">
+            <circle class="gauge-bg" cx="34" cy="34" r="30"></circle>
+            <circle id="gaugeBatteryProg" class="gauge-prog" stroke="#00C853" cx="34" cy="34" r="30"></circle>
           </svg>
           <div class="gauge-center-text">
             <span id="gaugeBatteryVal" class="gauge-val">--</span>
@@ -481,12 +548,27 @@
         <span class="gauge-label">Battery</span>
       </div>
 
+      <!-- Live Watts -->
+      <div class="gauge-item">
+        <div class="gauge-svg-wrap">
+          <svg class="gauge-svg" viewBox="0 0 68 68">
+            <circle class="gauge-bg" cx="34" cy="34" r="30"></circle>
+            <circle id="gaugeWattsProg" class="gauge-prog" stroke="#FF6900" cx="34" cy="34" r="30"></circle>
+          </svg>
+          <div class="gauge-center-text">
+            <span id="gaugeWattsVal" class="gauge-val">--</span>
+            <span class="gauge-unit">Watts</span>
+          </div>
+        </div>
+        <span class="gauge-label">Power</span>
+      </div>
+
       <!-- Temperature -->
       <div class="gauge-item">
         <div class="gauge-svg-wrap">
-          <svg class="gauge-svg" viewBox="0 0 80 80">
-            <circle class="gauge-bg" cx="40" cy="40" r="36"></circle>
-            <circle id="gaugeTempProg" class="gauge-prog" stroke="#FF6900" cx="40" cy="40" r="36"></circle>
+          <svg class="gauge-svg" viewBox="0 0 68 68">
+            <circle class="gauge-bg" cx="34" cy="34" r="30"></circle>
+            <circle id="gaugeTempProg" class="gauge-prog" stroke="#0A84FF" cx="34" cy="34" r="30"></circle>
           </svg>
           <div class="gauge-center-text">
             <span id="gaugeTempVal" class="gauge-val">--</span>
@@ -496,30 +578,71 @@
         <span class="gauge-label">Temp</span>
       </div>
 
-      <!-- Current Flow -->
+      <!-- Voltage -->
       <div class="gauge-item">
         <div class="gauge-svg-wrap">
-          <svg class="gauge-svg" viewBox="0 0 80 80">
-            <circle class="gauge-bg" cx="40" cy="40" r="36"></circle>
-            <circle id="gaugeCurrentProg" class="gauge-prog" stroke="#0A84FF" cx="40" cy="40" r="36"></circle>
+          <svg class="gauge-svg" viewBox="0 0 68 68">
+            <circle class="gauge-bg" cx="34" cy="34" r="30"></circle>
+            <circle id="gaugeVoltProg" class="gauge-prog" stroke="#AF52DE" cx="34" cy="34" r="30"></circle>
           </svg>
           <div class="gauge-center-text">
-            <span id="gaugeCurrentVal" class="gauge-val">--</span>
-            <span class="gauge-unit">mA</span>
+            <span id="gaugeVoltVal" class="gauge-val">--</span>
+            <span class="gauge-unit">Volts</span>
           </div>
         </div>
-        <span class="gauge-label">Current</span>
+        <span class="gauge-label">Voltage</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Miuix Device & Battery Info Card -->
+  <div class="card">
+    <div class="card-title">Device & Battery Specifications</div>
+    <div class="info-grid">
+      <!-- Device & Chipset -->
+      <div class="info-cell">
+        <div class="info-cell-label">📱 Device</div>
+        <div class="info-cell-value">Xiaomi 17</div>
+        <div class="info-cell-sub">Snapdragon 8 Elite</div>
+      </div>
+
+      <!-- Power Subsystem -->
+      <div class="info-cell">
+        <div class="info-cell-label">⚡ Architecture</div>
+        <div class="info-cell-value">Surge MCA</div>
+        <div class="info-cell-sub">Multi-Cell Dual Buck</div>
+      </div>
+
+      <!-- Charging Power -->
+      <div class="info-cell">
+        <div class="info-cell-label">🔌 Charging Rate</div>
+        <div id="infoChargeRate" class="info-cell-value">-- W</div>
+        <div id="infoChargeRateSub" class="info-cell-sub">-- mA current</div>
+      </div>
+
+      <!-- Power Destination -->
+      <div class="info-cell">
+        <div class="info-cell-label">🎯 Power Destination</div>
+        <div id="infoPowerDest" class="info-cell-value">--</div>
+        <div id="infoPowerDestSub" class="info-cell-sub">--</div>
+      </div>
+
+      <!-- USB Connection -->
+      <div class="info-cell info-cell-full">
+        <div class="info-cell-label">🔋 Power Supply Status</div>
+        <div id="infoUsbStatus" class="info-cell-value">USB-C Fast Charger Connected</div>
+        <div id="infoUsbSub" class="info-cell-sub">HyperCharge Protocol Active · CUKTECH / Wall Adapter</div>
       </div>
     </div>
   </div>
 
   <!-- Power Flow Visualizer -->
   <div class="card">
-    <div class="card-title">Power Distribution</div>
+    <div class="card-title">Live Power Routing</div>
     <div class="flow-card">
       <div class="flow-node">
         <div class="flow-icon">⚡</div>
-        <span>Wall USB</span>
+        <span id="flowSourceText">Wall USB</span>
       </div>
       <div class="flow-arrow">➔</div>
       <div class="flow-node">
@@ -617,7 +740,7 @@
 
   <script>
     let state = null;
-    const CIRCLE_CIRCUMFERENCE = 226;
+    const CIRCLE_CIRCUMFERENCE = 188; // 2 * PI * 30
 
     function showToast(msg) {
       const t = document.getElementById('toast');
@@ -634,41 +757,48 @@
           });
         });
       } else {
-        // Fallback for browser testing or local web server
-        try {
-          const res = await fetch('/api/exec?cmd=' + encodeURIComponent(cmd));
-          return await res.json();
-        } catch (e) {
-          console.warn('ksu not available, running in simulated mode');
-          return { errno: 0, stdout: '' };
-        }
+        // Fallback for demo preview when root is offline after reboot
+        return { errno: 0, stdout: '' };
       }
     }
 
     async function fetchStatus() {
       let data = null;
       if (window.ksu && window.ksu.exec) {
+        document.getElementById('modeBanner').style.display = 'none';
         const res = await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass status --json');
         try {
           data = JSON.parse(res.stdout);
         } catch(e) {}
       } else {
-        // Mock data if running standalone without root bridge
-        data = {
-          battery: { capacity: 56, current_ma: -1979, temp_raw: 362 },
-          usb: { online: 1 },
-          bypass: { active: false },
-          foreground_app: "com.agy",
-          config: {
-            only_screen_on: 1,
-            game_bypass: 1,
-            games_list: "com.miHoYo.GenshinImpact,com.mobile.legends,com.dts.freefireth",
-            temp_trigger_enabled: 1,
-            temp_limit: 420,
-            charge_limit_enabled: 1,
-            charge_limit: 80
-          }
-        };
+        // Root is offline after reboot: show interactive preview banner
+        document.getElementById('modeBanner').style.display = 'block';
+        if (!state) {
+          data = {
+            battery: {
+              capacity: 64,
+              status: "Charging",
+              current_ua: -2867000,
+              current_ma: -2867,
+              temp_raw: 361,
+              voltage_raw: 4120000
+            },
+            usb: { online: 1 },
+            bypass: { active: false },
+            foreground_app: "com.mobile.legends",
+            config: {
+              only_screen_on: 1,
+              game_bypass: 1,
+              games_list: "com.mobile.legends,com.miHoYo.GenshinImpact,com.tencent.tmgp.pubgmhd",
+              temp_trigger_enabled: 1,
+              temp_limit: 420,
+              charge_limit_enabled: 1,
+              charge_limit: 80
+            }
+          };
+        } else {
+          data = state;
+        }
       }
 
       if (data) {
@@ -680,10 +810,23 @@
     function renderState() {
       if (!state) return;
 
+      const isBypass = state.bypass.active;
+      const curMa = state.battery.current_ma;
+      const voltV = (state.battery.voltage_raw / 1000000).toFixed(2);
+      const tempC = (state.battery.temp_raw / 10).toFixed(1);
+      const cap = state.battery.capacity;
+
+      // Calculate Watts: P = (V * I)
+      const curA = Math.abs(curMa) / 1000;
+      let watts = (voltV * curA).toFixed(1);
+      if (isBypass) {
+        watts = "0.0";
+      }
+
       // 1. Header Pill
       const pill = document.getElementById('statusPill');
       const pillText = document.getElementById('statusPillText');
-      if (state.bypass.active) {
+      if (isBypass) {
         pill.className = 'status-pill active';
         pillText.textContent = 'Bypass Active';
       } else if (state.usb.online) {
@@ -691,43 +834,63 @@
         pillText.textContent = 'Fast Charging';
       } else {
         pill.className = 'status-pill';
-        pillText.textContent = 'Unplugged';
+        pillText.textContent = 'Discharging';
       }
 
       // 2. Main Switch
-      document.getElementById('mainBypassSwitch').checked = state.bypass.active;
-      document.getElementById('mainToggleTitle').textContent = state.bypass.active ? "Bypass Active" : "Bypass Inactive";
-      document.getElementById('mainToggleSubtitle').textContent = state.bypass.active ? "Power drawn 100% from USB cable" : "Charging battery normally";
+      document.getElementById('mainBypassSwitch').checked = isBypass;
+      document.getElementById('mainToggleTitle').textContent = isBypass ? "Bypass Active" : "Bypass Inactive";
+      document.getElementById('mainToggleSubtitle').textContent = isBypass ? "Power drawn 100% from USB cable" : "Charging battery normally";
 
-      // 3. Gauges
-      // Battery
-      const cap = state.battery.capacity;
+      // 3. Gauges (4 Rings)
+      // Battery %
       document.getElementById('gaugeBatteryVal').textContent = cap;
       const batOffset = CIRCLE_CIRCUMFERENCE - (CIRCLE_CIRCUMFERENCE * cap / 100);
       document.getElementById('gaugeBatteryProg').style.strokeDashoffset = batOffset;
 
+      // Watts
+      document.getElementById('gaugeWattsVal').textContent = watts;
+      const wattsPct = isBypass ? 0 : Math.min(parseFloat(watts) / 35, 1);
+      const wattsOffset = CIRCLE_CIRCUMFERENCE - (CIRCLE_CIRCUMFERENCE * wattsPct);
+      document.getElementById('gaugeWattsProg').style.strokeDashoffset = wattsOffset;
+      document.getElementById('gaugeWattsProg').style.stroke = isBypass ? "#00C853" : "#FF6900";
+
       // Temp
-      const tempC = (state.battery.temp_raw / 10).toFixed(1);
       document.getElementById('gaugeTempVal').textContent = tempC;
-      const tempPct = Math.min(Math.max((tempC - 20) / 30, 0), 1);
+      const tempPct = Math.min(Math.max((tempC - 20) / 25, 0), 1);
       const tempOffset = CIRCLE_CIRCUMFERENCE - (CIRCLE_CIRCUMFERENCE * tempPct);
       document.getElementById('gaugeTempProg').style.strokeDashoffset = tempOffset;
-      document.getElementById('gaugeTempProg').style.stroke = tempC >= 40 ? "#FF3D00" : "#FF6900";
+      document.getElementById('gaugeTempProg').style.stroke = tempC >= 40 ? "#FF3D00" : "#0A84FF";
 
-      // Current
-      const curMa = state.battery.current_ma;
-      document.getElementById('gaugeCurrentVal').textContent = Math.abs(curMa);
-      const curOffset = curMa === 0 ? CIRCLE_CIRCUMFERENCE : CIRCLE_CIRCUMFERENCE - (CIRCLE_CIRCUMFERENCE * Math.min(Math.abs(curMa)/4000, 1));
-      document.getElementById('gaugeCurrentProg').style.strokeDashoffset = curOffset;
-      document.getElementById('gaugeCurrentProg').style.stroke = curMa === 0 ? "#00C853" : "#0A84FF";
+      // Voltage
+      document.getElementById('gaugeVoltVal').textContent = voltV;
+      const voltPct = Math.min(Math.max((voltV - 3.4) / 1.1, 0), 1);
+      const voltOffset = CIRCLE_CIRCUMFERENCE - (CIRCLE_CIRCUMFERENCE * voltPct);
+      document.getElementById('gaugeVoltProg').style.strokeDashoffset = voltOffset;
 
-      // 4. Power Destination Node
-      if (state.bypass.active) {
+      // 4. Device Specs Card
+      if (isBypass) {
+        document.getElementById('infoChargeRate').textContent = "0.0 W (Pass-through)";
+        document.getElementById('infoChargeRateSub').textContent = "0 mA battery current · 0 heat";
+        document.getElementById('infoPowerDest').textContent = "Logic Board Only";
+        document.getElementById('infoPowerDestSub').textContent = "Battery cells disconnected";
         document.getElementById('destIcon').textContent = "📱";
         document.getElementById('destText').textContent = "Direct Pass-Through";
       } else {
+        document.getElementById('infoChargeRate').textContent = `⚡ ${watts} W`;
+        document.getElementById('infoChargeRateSub').textContent = `${Math.abs(curMa)} mA charging current`;
+        document.getElementById('infoPowerDest').textContent = "Battery Cells";
+        document.getElementById('infoPowerDestSub').textContent = "Normal Fast Charging";
         document.getElementById('destIcon').textContent = "🔋";
         document.getElementById('destText').textContent = "Battery Cells";
+      }
+
+      if (state.usb.online) {
+        document.getElementById('infoUsbStatus').textContent = "USB-C Fast Charger Connected";
+        document.getElementById('infoUsbSub').textContent = isBypass ? "Powering device directly from cable" : "HyperCharge Fast Charging";
+      } else {
+        document.getElementById('infoUsbStatus').textContent = "Battery Discharging";
+        document.getElementById('infoUsbSub').textContent = "Running on battery power";
       }
 
       // 5. Config switches
@@ -752,7 +915,7 @@
         const tag = document.createElement('div');
         tag.className = 'game-tag';
         const name = game.split('.').pop() || game;
-        tag.innerHTML = `<span>${name}</span> <span class="game-tag-remove" onclick="removeGame('${game}')">&times;</span>`;
+        tag.innerHTML = `<span>🎮 ${name}</span> <span class="game-tag-remove" onclick="removeGame('${game}')">&times;</span>`;
         container.appendChild(tag);
       });
 
@@ -765,32 +928,60 @@
 
     async function toggleMainBypass() {
       const next = !document.getElementById('mainBypassSwitch').checked;
-      const cmd = next ? 'sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass on' : 'sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass off';
-      await runCommand(cmd);
-      showToast(next ? "Bypass Activated (0 mA)" : "Normal Charging Resumed");
+      if (window.ksu && window.ksu.exec) {
+        const cmd = next ? 'sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass on' : 'sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass off';
+        await runCommand(cmd);
+      } else {
+        // Simulated local toggle
+        state.bypass.active = next;
+        state.battery.current_ma = next ? 0 : -2867;
+        renderState();
+      }
+      showToast(next ? "Bypass Activated (0.0 W)" : "Fast Charging Resumed");
       setTimeout(fetchStatus, 800);
     }
 
     async function updateConfig(key, val) {
-      await runCommand(`su -c 'sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass config ${key} ${val}'`);
+      if (window.ksu && window.ksu.exec) {
+        await runCommand(`su -c 'sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass config ${key} ${val}'`);
+      } else {
+        if (key === 'ONLY_SCREEN_ON') state.config.only_screen_on = val;
+        if (key === 'GAME_BYPASS_ENABLED') state.config.game_bypass = val;
+        if (key === 'TEMP_TRIGGER_ENABLED') state.config.temp_trigger_enabled = val;
+        if (key === 'CHARGE_LIMIT_ENABLED') state.config.charge_limit_enabled = val;
+        renderState();
+      }
       showToast("Config Updated");
       setTimeout(fetchStatus, 500);
     }
 
     async function onTempSlider(val) {
       document.getElementById('tempLimitLabel').textContent = val + '°C';
-      await runCommand(`sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass temp ${val}`);
+      if (window.ksu && window.ksu.exec) {
+        await runCommand(`sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass temp ${val}`);
+      } else {
+        state.config.temp_limit = val * 10;
+      }
     }
 
     async function onChargeSlider(val) {
       document.getElementById('chargeLimitLabel').textContent = val + '%';
-      await runCommand(`sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass limit ${val}`);
+      if (window.ksu && window.ksu.exec) {
+        await runCommand(`sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass limit ${val}`);
+      } else {
+        state.config.charge_limit = parseInt(val);
+      }
     }
 
     async function promptAddGame() {
-      const pkg = prompt("Enter package name to auto-bypass (e.g. com.miHoYo.GenshinImpact):", state.foreground_app || "");
+      const pkg = prompt("Enter package name to auto-bypass (e.g. com.mobile.legends):", state ? state.foreground_app : "");
       if (pkg && pkg.trim()) {
-        await runCommand(`sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass game-add ${pkg.trim()}`);
+        if (window.ksu && window.ksu.exec) {
+          await runCommand(`sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass game-add ${pkg.trim()}`);
+        } else {
+          state.config.games_list += ',' + pkg.trim();
+          renderState();
+        }
         showToast("Game Added: " + pkg.trim());
         setTimeout(fetchStatus, 600);
       }
@@ -799,7 +990,12 @@
     async function removeGame(pkg) {
       if (confirm("Remove " + pkg + " from auto-bypass list?")) {
         const cur = (state.config.games_list || "").split(',').map(s => s.trim()).filter(s => s && s !== pkg).join(',');
-        await runCommand(`sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass config GAME_LIST '"${cur}"'`);
+        if (window.ksu && window.ksu.exec) {
+          await runCommand(`sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass config GAME_LIST '"${cur}"'`);
+        } else {
+          state.config.games_list = cur;
+          renderState();
+        }
         showToast("Game Removed");
         setTimeout(fetchStatus, 600);
       }
