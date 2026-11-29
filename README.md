@@ -61,15 +61,17 @@ Tested and verified live on **Xiaomi 17** connected to a CUKTECH high-wattage sm
 
 ## 🚀 Features
 
-- **True Pass-Through:** Eliminates battery heat and battery degradation during gaming or heavy sustained computation.
-- **Root Manager Compatibility:** Works seamlessly as a **KernelSU**, **Magisk**, or **APatch** systemless module.
-- **Intelligent Background Daemon (`bypass_daemon.sh`):**
-  - **Auto-Bypass at Limit:** Automatically switches to bypass when reaching your target percentage (default: `80%`).
-  - **Auto-Resume:** Resumes charging when capacity drops below threshold (default: `75%`).
-  - **Thermal Protection:** Automatically forces bypass if battery temp exceeds `42°C`, resuming once cooled to `38°C`.
-  - **Plug/Unplug Watchdog:** Automatically clears bypass votes when USB is unplugged so the device charges properly upon next connection.
-- **Comprehensive CLI (`xm-bypass`):** Control and monitor everything directly from any terminal emulator (Termux, AGY, ADB).
-- **Zero-Install Standalone Option:** Includes `standalone_bypass.sh` for users who prefer manual control via ADB/Shizuku/Termux without installing a Magisk module.
+- **True Hardware Pass-Through:** Eliminates battery heat and degradation during gaming or heavy workloads by drawing power directly from USB.
+- **🎨 Native Miuix WebUI:** Includes an authentic HyperOS / MIUI styled WebUI integrated into KernelSU and APatch module view (and accessible in any browser via `su -c xm-bypass web`).
+- **🧊 HyperCool-Style Zero-Wakelock Automation (`bypass_daemon.sh`):**
+  - **Only When Screen Is On:** When you lock your phone or turn off the screen, bypass is automatically disengaged so your device charges at full fast-charging speed while idle!
+  - **Auto Game Detection:** Automatically detects foreground games (e.g. Genshin Impact, MLBB, PUBG, etc.) and engages bypass immediately.
+  - **Thermal Cutoff & Cooldown Recovery:** Automatically triggers bypass if battery temp hits your cutoff (e.g. `42°C`), and resumes charging once cooled (e.g. `38°C`).
+  - **Battery Level Cap:** Automatically holds charge at target percentage (e.g. `80%`).
+  - **Plug/Unplug Watchdog:** Automatically releases bypass votes when USB is unplugged.
+- **Root Manager Compatibility:** Works seamlessly on **KernelSU**, **Magisk**, and **APatch**.
+- **CLI Utility (`xm-bypass`):** Control via terminal (`xm-bypass on|off|status|limit|temp|web`).
+- **Zero-Install Standalone Option:** Includes `scripts/standalone_bypass.sh` for direct execution via ADB/Shizuku/Termux without flashing.
 
 ---
 

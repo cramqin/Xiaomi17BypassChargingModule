@@ -22,17 +22,26 @@ MODULE_CONFIG="/data/adb/modules/xiaomi_mca_bypass/config/xm_bypass.conf"
 PID_FILE="/data/adb/xm_bypass/daemon.pid"
 LOG_FILE="/data/adb/xm_bypass/daemon.log"
 
-# Load config
-if [ -f "$CONFIG_FILE" ]; then
-    . "$CONFIG_FILE"
-elif [ -f "$MODULE_CONFIG" ]; then
-    . "$MODULE_CONFIG"
-else
+load_config() {
+    AUTO_BYPASS_ENABLED=1
+    ONLY_SCREEN_ON=1
+    GAME_BYPASS_ENABLED=1
+    GAME_LIST="com.miHoYo.GenshinImpact,com.miHoYo.hkrpg,com.HoYoverse.Nap,com.mobile.legends,com.dts.freefireth,com.tencent.tmgp.pubgmhd,com.riotgames.league.wildrift,com.kurogame.wutheringwaves.global"
+    CHARGE_LIMIT_ENABLED=1
     CHARGE_LIMIT=80
     RESUME_LIMIT=75
+    TEMP_TRIGGER_ENABLED=1
     TEMP_LIMIT=420
     TEMP_RESUME=380
-fi
+    CHECK_INTERVAL_CHARGING=3
+    CHECK_INTERVAL_DISCHARGING=30
+
+    if [ -f "$CONFIG_FILE" ]; then
+        . "$CONFIG_FILE"
+    elif [ -f "$MODULE_CONFIG" ]; then
+        . "$MODULE_CONFIG"
+    fi
+}
 
 check_root() {
     if [ "$(id -u)" != "0" ]; then
@@ -75,8 +84,90 @@ disable_bypass() {
     echo "    - Battery Current: ${cur_ma} mA"
 }
 
+is_screen_awake() {
+    local wake=$(dumpsys power 2>/dev/null | grep -m 1 "mWakefulness=")
+    case "$wake" in
+        *Awake*|*mWakefulness=1*) echo "true" ;;
+        *) echo "false" ;;
+    esac
+}
+
+get_focused_package() {
+    local focus=$(dumpsys window 2>/dev/null | grep -m 1 "mCurrentFocus")
+    echo "$focus" | awk -F'/' '{print $1}' | awk '{print $NF}'
+}
+
+output_json_status() {
+    load_config
+    local cap=$(cat "$BATTERY_CAPACITY" 2>/dev/null || echo 0)
+    local cur=$(cat "$BATTERY_CURRENT" 2>/dev/null || echo 0)
+    local cur_ma=$((cur / 1000))
+    local temp_raw=$(cat "$BATTERY_TEMP" 2>/dev/null || echo 0)
+    local volt_raw=$(cat "$BATTERY_VOLT" 2>/dev/null || echo 0)
+    local bstatus=$(cat "$BATTERY_STATUS" 2>/dev/null || echo "Unknown")
+    local usb_on=$(cat "$USB_ONLINE" 2>/dev/null || echo 0)
+    local voters=$(cat "$MCA_NODE" 2>/dev/null | tr '\n' ';' | sed 's/;$//')
+    local awake=$(is_screen_awake)
+    local cur_pkg=$(get_focused_package)
+
+    local d_running="false"
+    local d_pid="0"
+    if [ -f "$PID_FILE" ] && kill -0 "$(cat "$PID_FILE" 2>/dev/null)" 2>/dev/null; then
+        d_running="true"
+        d_pid=$(cat "$PID_FILE")
+    fi
+
+    local is_bypass="false"
+    case "$voters" in
+        *bypass\ 0*|*test\ 0*)
+            is_bypass="true"
+            ;;
+    esac
+
+    cat <<EOF
+{
+  "battery": {
+    "capacity": $cap,
+    "status": "$bstatus",
+    "current_ua": $cur,
+    "current_ma": $cur_ma,
+    "temp_raw": $temp_raw,
+    "voltage_raw": $volt_raw
+  },
+  "usb": {
+    "online": $usb_on
+  },
+  "bypass": {
+    "active": $is_bypass,
+    "voters": "$voters"
+  },
+  "screen": {
+    "awake": $awake
+  },
+  "foreground_app": "$cur_pkg",
+  "daemon": {
+    "running": $d_running,
+    "pid": $d_pid
+  },
+  "config": {
+    "auto_bypass": $AUTO_BYPASS_ENABLED,
+    "only_screen_on": $ONLY_SCREEN_ON,
+    "game_bypass": $GAME_BYPASS_ENABLED,
+    "games_list": "$GAME_LIST",
+    "charge_limit_enabled": $CHARGE_LIMIT_ENABLED,
+    "charge_limit": $CHARGE_LIMIT,
+    "resume_limit": $RESUME_LIMIT,
+    "temp_trigger_enabled": $TEMP_TRIGGER_ENABLED,
+    "temp_limit": $TEMP_LIMIT,
+    "temp_resume": $TEMP_RESUME
+  }
+}
+EOF
+}
+
 show_status() {
     check_mca
+    load_config
     local cap=$(cat "$BATTERY_CAPACITY" 2>/dev/null || echo "N/A")
     local cur=$(cat "$BATTERY_CURRENT" 2>/dev/null || echo 0)
     local cur_ma=$((cur / 1000))
@@ -87,6 +178,8 @@ show_status() {
     local bstatus=$(cat "$BATTERY_STATUS" 2>/dev/null || echo "Unknown")
     local usb_on=$(cat "$USB_ONLINE" 2>/dev/null || echo 0)
     local voters=$(cat "$MCA_NODE" 2>/dev/null || echo "None")
+    local screen_state=$(is_screen_awake)
+    local cur_pkg=$(get_focused_package)
 
     echo "============================================="
     echo "  Xiaomi Surge MCA Bypass Charging Status"
@@ -99,6 +192,8 @@ show_status() {
     else
         echo "  USB Power Supply:   OFFLINE (Unplugged)"
     fi
+    echo "  Screen State:       $([ "$screen_state" = "true" ] && echo "AWAKE (ON)" || echo "ASLEEP (OFF)")"
+    echo "  Focused App:        ${cur_pkg:-None}"
     echo "---------------------------------------------"
     if [ "$cur" -eq 0 ] && [ "$usb_on" = "1" ]; then
         echo "  Current Flow:       0 mA [TRUE BYPASS ACTIVE]"
@@ -118,8 +213,11 @@ show_status() {
     else
         echo "  Daemon Status:      STOPPED"
     fi
-    echo "  Auto Limit Target:  ${CHARGE_LIMIT}% (Resume at ${RESUME_LIMIT}%)"
-    echo "  Thermal Limit:      $((TEMP_LIMIT / 10)).$((TEMP_LIMIT % 10))°C (Resume at $((TEMP_RESUME / 10)).$((TEMP_RESUME % 10))°C)"
+    echo "  HyperCool Features:"
+    echo "    - Screen-On Only: $([ "$ONLY_SCREEN_ON" = "1" ] && echo "ENABLED" || echo "DISABLED")"
+    echo "    - Game Bypass:    $([ "$GAME_BYPASS_ENABLED" = "1" ] && echo "ENABLED" || echo "DISABLED")"
+    echo "    - Thermal Limit:  $((TEMP_LIMIT / 10)).$((TEMP_LIMIT % 10))°C (Resume: $((TEMP_RESUME / 10)).$((TEMP_RESUME % 10))°C)"
+    echo "    - Battery Limit:  ${CHARGE_LIMIT}% (Resume: ${RESUME_LIMIT}%)"
     echo "============================================="
 }
 
@@ -182,19 +280,11 @@ set_config_val() {
     if [ ! -f "$cfg" ]; then
         if [ -f "$MODULE_CONFIG" ]; then
             cp "$MODULE_CONFIG" "$cfg"
-        else
-            echo "CHARGE_LIMIT=80" > "$cfg"
-            echo "RESUME_LIMIT=75" >> "$cfg"
-            echo "TEMP_LIMIT=420" >> "$cfg"
-            echo "TEMP_RESUME=380" >> "$cfg"
-            echo "AUTO_BYPASS_ENABLED=1" >> "$cfg"
-            echo "CHECK_INTERVAL_CHARGING=5" >> "$cfg"
-            echo "CHECK_INTERVAL_DISCHARGING=30" >> "$cfg"
         fi
     fi
 
-    if grep -q "^${key}=" "$cfg"; then
-        sed -i "s/^${key}=.*/${key}=${val}/" "$cfg"
+    if grep -q "^${key}=" "$cfg" 2>/dev/null; then
+        sed -i "s|^${key}=.*|${key}=${val}|" "$cfg"
     else
         echo "${key}=${val}" >> "$cfg"
     fi
@@ -208,14 +298,16 @@ show_help() {
     echo "Commands:"
     echo "  on, enable             Force activate bypass charging now"
     echo "  off, disable           Resume normal charging"
-    echo "  status                 Display live battery, current, temperature, and voter state"
+    echo "  status [--json]        Display live status (pass --json for WebUI)"
+    echo "  screen-on <1|0>        Enable/disable screen-on only bypass"
+    echo "  game-mode <1|0>        Enable/disable auto-bypass when gaming"
+    echo "  games                  List configured game packages"
+    echo "  game-add <pkg>         Add a game package name"
     echo "  limit <percentage>     Set target battery % for auto-bypass (e.g. xm-bypass limit 80)"
     echo "  temp <celsius>         Set thermal cutoff in °C (e.g. xm-bypass temp 42)"
-    echo "  daemon start           Start the background monitoring daemon"
-    echo "  daemon stop            Stop the background monitoring daemon"
-    echo "  daemon restart         Restart the background monitoring daemon"
-    echo "  daemon status          Check if daemon is currently active"
+    echo "  daemon start|stop|restart|status"
     echo "  log                    Print recent background daemon logs"
+    echo "  web [port]             Start embedded Miuix WebUI server (default: 8088)"
     echo "  help                   Show this help menu"
 }
 
@@ -226,8 +318,37 @@ case "$1" in
     off|disable)
         disable_bypass
         ;;
-    status|"")
+    status)
+        if [ "$2" = "--json" ]; then
+            output_json_status
+        else
+            show_status
+        fi
+        ;;
+    --json)
+        output_json_status
+        ;;
+    "")
         show_status
+        ;;
+    screen-on)
+        set_config_val "ONLY_SCREEN_ON" "$2"
+        ;;
+    game-mode)
+        set_config_val "GAME_BYPASS_ENABLED" "$2"
+        ;;
+    games)
+        load_config
+        echo "Configured games: $GAME_LIST"
+        ;;
+    game-add)
+        load_config
+        if [ -z "$2" ]; then
+            echo "[!] Usage: xm-bypass game-add <package.name>"
+            exit 1
+        fi
+        new_list="$GAME_LIST,$2"
+        set_config_val "GAME_LIST" "\"$new_list\""
         ;;
     limit|set-limit)
         if [ -z "$2" ]; then
@@ -255,6 +376,15 @@ case "$1" in
         else
             echo "No logs found at $LOG_FILE"
         fi
+        ;;
+    web)
+        PORT=${2:-8088}
+        WEBROOT="$(dirname "$0")/../webroot"
+        if [ ! -d "$WEBROOT" ]; then
+            WEBROOT="/data/adb/modules/xiaomi_mca_bypass/webroot"
+        fi
+        echo "[✓] Starting Miuix WebUI at http://localhost:${PORT}"
+        cd "$WEBROOT" && python -m http.server "$PORT"
         ;;
     help|--help|-h)
         show_help

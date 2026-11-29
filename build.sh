@@ -3,7 +3,7 @@
 # Build script to generate Magisk / KernelSU / APatch installable ZIP
 #
 
-OUTPUT_NAME="Xiaomi-Surge-MCA-Bypass-v1.0.0.zip"
+OUTPUT_NAME="Xiaomi-Surge-MCA-Bypass-v1.1.0.zip"
 
 rm -f "$OUTPUT_NAME"
 
@@ -14,6 +14,7 @@ zip -r9 "$OUTPUT_NAME" \
     config \
     scripts \
     system \
+    webroot \
     -x "*.git*" "*build.sh*" "*.DS_Store*"
 
 echo "[✓] Built package: $OUTPUT_NAME"
