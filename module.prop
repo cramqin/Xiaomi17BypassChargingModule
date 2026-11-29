@@ -1,6 +1,6 @@
 id=xiaomi_mca_bypass
 name=Xiaomi Surge MCA Bypass Charging
-version=v1.5.3
-versionCode=153
+version=v1.6.0
+versionCode=160
 author=cramqin
 description=Hardware bypass charging module for Xiaomi Surge MCA devices. Zero-mount architecture (no meta-module required), intelligent automation, and integrated WebUI.

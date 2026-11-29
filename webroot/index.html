@@ -1661,11 +1661,11 @@
         showToast("Added " + name);
       }
 
-      const updatedStr = list.join(',');
+      const updatedStr = list.map(p => String(p).replace(/[^a-zA-Z0-9._]/g, '')).filter(Boolean).join(',');
       state.config.games_list = updatedStr;
 
       if (hasKsu()) {
-        await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass config GAME_LIST \'"' + updatedStr + '"\'');
+        await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass config GAME_LIST "' + updatedStr + '"');
       }
 
       renderPickerList();
@@ -1676,11 +1676,11 @@
       if (!state) return;
       let list = (state.config.games_list || "").split(',').map(s => s.trim()).filter(Boolean);
       list = list.filter(p => p !== pkg);
-      const updatedStr = list.join(',');
+      const updatedStr = list.map(p => String(p).replace(/[^a-zA-Z0-9._]/g, '')).filter(Boolean).join(',');
       state.config.games_list = updatedStr;
 
       if (hasKsu()) {
-        await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass config GAME_LIST \'"' + updatedStr + '"\'');
+        await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass config GAME_LIST "' + updatedStr + '"');
       }
 
       const name = (appInfoMap[pkg] && appInfoMap[pkg].name) || formatAppName(pkg);
@@ -1721,6 +1721,8 @@
     }
 
     async function updateConfig(key, val) {
+      key = String(key).replace(/[^A-Z0-9_]/g, '');
+      val = String(val).replace(/[^a-zA-Z0-9._,]/g, '');
       if (hasKsu()) {
         await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass config ' + key + ' ' + val);
       } else {
