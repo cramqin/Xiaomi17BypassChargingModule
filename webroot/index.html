@@ -749,27 +749,40 @@
       setTimeout(() => t.classList.remove('show'), 2000);
     }
 
-    async function runCommand(cmd) {
-      if (window.ksu && window.ksu.exec) {
-        return new Promise(resolve => {
-          ksu.exec(cmd, (errno, stdout, stderr) => {
-            resolve({ errno, stdout, stderr });
-          });
-        });
-      } else {
-        // Fallback for demo preview when root is offline after reboot
-        return { errno: 0, stdout: '' };
-      }
+    var ENV = 'export PATH=/system/bin:/system/xbin:/vendor/bin:/data/adb/ksu/bin:/data/adb/ap/bin:/data/adb/magisk:$PATH; ';
+    var cbSeq = 0;
+    function runCommand(cmd) {
+      return new Promise(function (resolve) {
+        if (typeof window.ksu === 'undefined' || !window.ksu || typeof window.ksu.exec !== 'function') {
+          resolve({ errno: 1, stdout: '', stderr: 'no ksu' });
+          return;
+        }
+        var name = 'xm_cb_' + Date.now() + '_' + (cbSeq++);
+        window[name] = function (errno, stdout, stderr) {
+          try { delete window[name]; } catch (e) { window[name] = undefined; }
+          resolve({ errno: errno, stdout: stdout || '', stderr: stderr || '' });
+        };
+        try {
+          window.ksu.exec(ENV + cmd, '{}', name);
+        } catch (err) {
+          try { delete window[name]; } catch (e) { window[name] = undefined; }
+          resolve({ errno: 1, stdout: '', stderr: String(err) });
+        }
+      });
     }
 
     async function fetchStatus() {
       let data = null;
-      if (window.ksu && window.ksu.exec) {
+      if (typeof window.ksu !== 'undefined' && window.ksu && typeof window.ksu.exec === 'function') {
         document.getElementById('modeBanner').style.display = 'none';
         const res = await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass status --json');
-        try {
-          data = JSON.parse(res.stdout);
-        } catch(e) {}
+        if (res && res.stdout) {
+          try {
+            data = JSON.parse(res.stdout);
+          } catch(e) {
+            console.error('Failed to parse json:', res.stdout);
+          }
+        }
       } else {
         // Root is offline after reboot: show interactive preview banner
         document.getElementById('modeBanner').style.display = 'block';
