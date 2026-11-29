@@ -1,8 +1,11 @@
 #!/system/bin/sh
 #
 # Xiaomi Surge MCA Intelligent Bypass Charging Daemon
-# Watches battery capacity and thermal state.
-# Automatically shifts device to hardware bypass pass-through power at target threshold.
+# Full HyperCool-style automation:
+# - Thermal cutoff and cooldown recovery
+# - Automatic foreground game detection
+# - Screen-on only bypass (resumes fast charging when phone is locked)
+# - Configurable battery percentage limits
 # Author: cramqin
 #
 
@@ -23,28 +26,70 @@ MODULE_CONFIG="/data/adb/modules/xiaomi_mca_bypass/config/xm_bypass.conf"
 cleanup() {
     echo "$(date '+%Y-%m-%d %H:%M:%S') [DAEMON] Caught signal, restoring normal charging..."
     if [ -f "$MCA_NODE" ]; then
-        echo "bypass all 1" > "$MCA_NODE"
-        echo "test all 1" > "$MCA_NODE"
+        echo "bypass all 1" > "$MCA_NODE" 2>/dev/null
+        echo "test all 1" > "$MCA_NODE" 2>/dev/null
     fi
     exit 0
 }
 
 trap cleanup INT TERM HUP
 
-echo "$(date '+%Y-%m-%d %H:%M:%S') [DAEMON] Xiaomi Surge MCA Bypass Daemon starting..."
+echo "$(date '+%Y-%m-%d %H:%M:%S') [DAEMON] Xiaomi Surge MCA Smart Bypass Daemon starting..."
 
+# State tracking: 1 = bypass active (0 mA), 0 = normal charging active
 CURRENT_BYPASS_STATE=-1
+LAST_REASON=""
+
+is_screen_on() {
+    local wake=$(dumpsys power 2>/dev/null | grep -m 1 "mWakefulness=")
+    case "$wake" in
+        *Awake*|*mWakefulness=1*)
+            return 0
+            ;;
+        *)
+            return 1
+            ;;
+    esac
+}
+
+get_focused_pkg() {
+    local focus=$(dumpsys window 2>/dev/null | grep -m 1 "mCurrentFocus")
+    echo "$focus" | awk -F'/' '{print $1}' | awk '{print $NF}'
+}
+
+is_game_active() {
+    local cur_pkg="$1"
+    [ -z "$cur_pkg" ] && return 1
+    
+    local old_ifs="$IFS"
+    IFS=","
+    for game in $GAME_LIST; do
+        game=$(echo "$game" | tr -d ' ')
+        if [ "$cur_pkg" = "$game" ]; then
+            IFS="$old_ifs"
+            return 0
+        fi
+    done
+    IFS="$old_ifs"
+    return 1
+}
 
 while true; do
-    # Reload config dynamically
+    # Defaults
+    AUTO_BYPASS_ENABLED=1
+    ONLY_SCREEN_ON=1
+    GAME_BYPASS_ENABLED=1
+    GAME_LIST="com.miHoYo.GenshinImpact,com.miHoYo.hkrpg,com.HoYoverse.Nap,com.mobile.legends,com.dts.freefireth,com.tencent.tmgp.pubgmhd,com.riotgames.league.wildrift,com.kurogame.wutheringwaves.global"
+    CHARGE_LIMIT_ENABLED=1
     CHARGE_LIMIT=80
     RESUME_LIMIT=75
+    TEMP_TRIGGER_ENABLED=1
     TEMP_LIMIT=420
     TEMP_RESUME=380
-    AUTO_BYPASS_ENABLED=1
-    CHECK_INTERVAL_CHARGING=5
+    CHECK_INTERVAL_CHARGING=3
     CHECK_INTERVAL_DISCHARGING=30
 
+    # Load user config dynamically
     if [ -f "$CONFIG_FILE" ]; then
         . "$CONFIG_FILE"
     elif [ -f "$MODULE_CONFIG" ]; then
@@ -58,41 +103,93 @@ while true; do
 
     USB_ON=$(cat "$USB_ONLINE" 2>/dev/null || echo 0)
 
+    # 1. USB disconnected check
     if [ "$USB_ON" != "1" ]; then
-        # Charger disconnected: reset bypass state so phone charges immediately when re-plugged
         if [ "$CURRENT_BYPASS_STATE" -eq 1 ]; then
             echo "$(date '+%Y-%m-%d %H:%M:%S') [DAEMON] Charger disconnected. Resetting bypass vote."
             echo "bypass all 1" > "$MCA_NODE" 2>/dev/null
             echo "test all 1" > "$MCA_NODE" 2>/dev/null
             CURRENT_BYPASS_STATE=0
+            LAST_REASON=""
         fi
         sleep "$CHECK_INTERVAL_DISCHARGING"
         continue
     fi
 
-    # Charger connected
+    # 2. Screen state check
+    if [ "$ONLY_SCREEN_ON" = "1" ]; then
+        if ! is_screen_on; then
+            # Screen is OFF: allow full charging while phone is asleep/locked
+            if [ "$CURRENT_BYPASS_STATE" -eq 1 ]; then
+                echo "$(date '+%Y-%m-%d %H:%M:%S') [DAEMON] Screen is OFF. Resuming fast charging for screen-off charging."
+                echo "bypass all 1" > "$MCA_NODE" 2>/dev/null
+                echo "test all 1" > "$MCA_NODE" 2>/dev/null
+                CURRENT_BYPASS_STATE=0
+                LAST_REASON=""
+            fi
+            sleep 5
+            continue
+        fi
+    fi
+
     CAP=$(cat "$BATTERY_CAPACITY" 2>/dev/null || echo 0)
     TEMP=$(cat "$BATTERY_TEMP" 2>/dev/null || echo 0)
+    FOCUSED_PKG=$(get_focused_pkg)
 
-    # Evaluate activation conditions (Battery >= limit OR Temp >= limit)
-    if [ "$CAP" -ge "$CHARGE_LIMIT" ] || [ "$TEMP" -ge "$TEMP_LIMIT" ]; then
-        if [ "$CURRENT_BYPASS_STATE" != "1" ]; then
-            REASON="Battery reached ${CAP}% (limit: ${CHARGE_LIMIT}%)"
-            if [ "$TEMP" -ge "$TEMP_LIMIT" ]; then
-                REASON="Thermal protection triggered (temp: $((TEMP / 10)).$((TEMP % 10))°C)"
-            fi
+    SHOULD_BYPASS=0
+    REASON=""
+
+    # 3. Check Game Detection
+    if [ "$GAME_BYPASS_ENABLED" = "1" ] && is_game_active "$FOCUSED_PKG"; then
+        SHOULD_BYPASS=1
+        REASON="Gaming detected (Active: $FOCUSED_PKG)"
+    fi
+
+    # 4. Check Thermal Trigger
+    if [ "$SHOULD_BYPASS" -eq 0 ] && [ "$TEMP_TRIGGER_ENABLED" = "1" ]; then
+        if [ "$TEMP" -ge "$TEMP_LIMIT" ]; then
+            SHOULD_BYPASS=1
+            REASON="Thermal cutoff triggered ($((TEMP / 10)).$((TEMP % 10))°C >= $((TEMP_LIMIT / 10)).$((TEMP_LIMIT % 10))°C)"
+        fi
+    fi
+
+    # 5. Check Battery Percentage Limit
+    if [ "$SHOULD_BYPASS" -eq 0 ] && [ "$CHARGE_LIMIT_ENABLED" = "1" ]; then
+        if [ "$CAP" -ge "$CHARGE_LIMIT" ]; then
+            SHOULD_BYPASS=1
+            REASON="Battery limit reached (${CAP}% >= ${CHARGE_LIMIT}%)"
+        fi
+    fi
+
+    # 6. Apply Decision
+    if [ "$SHOULD_BYPASS" -eq 1 ]; then
+        if [ "$CURRENT_BYPASS_STATE" != "1" ] || [ "$LAST_REASON" != "$REASON" ]; then
             echo "$(date '+%Y-%m-%d %H:%M:%S') [DAEMON] Activating bypass: $REASON"
             echo "bypass all 0" > "$MCA_NODE" 2>/dev/null
             echo "test all 0" > "$MCA_NODE" 2>/dev/null
             CURRENT_BYPASS_STATE=1
+            LAST_REASON="$REASON"
         fi
-    # Evaluate deactivation/resume conditions
-    elif [ "$CAP" -le "$RESUME_LIMIT" ] && [ "$TEMP" -le "$TEMP_RESUME" ]; then
-        if [ "$CURRENT_BYPASS_STATE" != "0" ]; then
-            echo "$(date '+%Y-%m-%d %H:%M:%S') [DAEMON] Resuming charging: Battery at ${CAP}% (resume: ${RESUME_LIMIT}%), Temp at $((TEMP / 10)).$((TEMP % 10))°C"
+    else
+        # Conditions for resuming normal charging
+        CAN_RESUME=1
+
+        # If temperature is still above recovery threshold, stay in bypass
+        if [ "$TEMP_TRIGGER_ENABLED" = "1" ] && [ "$TEMP" -gt "$TEMP_RESUME" ] && [ "$CURRENT_BYPASS_STATE" -eq 1 ]; then
+            CAN_RESUME=0
+        fi
+
+        # If capacity is still between resume_limit and charge_limit while bypass was active, stay in bypass
+        if [ "$CHARGE_LIMIT_ENABLED" = "1" ] && [ "$CAP" -gt "$RESUME_LIMIT" ] && [ "$CURRENT_BYPASS_STATE" -eq 1 ]; then
+            CAN_RESUME=0
+        fi
+
+        if [ "$CAN_RESUME" -eq 1 ] && [ "$CURRENT_BYPASS_STATE" != "0" ]; then
+            echo "$(date '+%Y-%m-%d %H:%M:%S') [DAEMON] Conditions cleared. Resuming fast charging (Battery: ${CAP}%, Temp: $((TEMP / 10)).$((TEMP % 10))°C)"
             echo "bypass all 1" > "$MCA_NODE" 2>/dev/null
             echo "test all 1" > "$MCA_NODE" 2>/dev/null
             CURRENT_BYPASS_STATE=0
+            LAST_REASON=""
         fi
     fi
 

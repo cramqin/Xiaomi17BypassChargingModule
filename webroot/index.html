@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Surge MCA Bypass Charging</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --card-bg: rgba(28, 28, 32, 0.75);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --mi-orange: #FF6900;
+      --mi-orange-glow: rgba(255, 105, 0, 0.25);
+      --mi-green: #00C853;
+      --mi-green-glow: rgba(0, 200, 83, 0.25);
+      --mi-blue: #0A84FF;
+      --text-pri: #FFFFFF;
+      --text-sec: rgba(255, 255, 255, 0.55);
+      --text-muted: rgba(255, 255, 255, 0.35);
+      --radius-lg: 24px;
+      --radius-md: 16px;
+      --radius-sm: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text-pri);
+      font-family: -apple-system, BlinkMacSystemFont, "MiSans", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      padding: 16px;
+      padding-bottom: 40px;
+      max-width: 480px;
+      margin: 0 auto;
+      overflow-x: hidden;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 4px 20px 4px;
+    }
+
+    .header-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge-hyperos {
+      font-size: 10px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #FF6900, #FF3D00);
+      color: white;
+      padding: 2px 7px;
+      border-radius: 6px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .status-pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-sec);
+      transition: all 0.3s ease;
+    }
+
+    .status-pill.active {
+      background: var(--mi-green-glow);
+      color: var(--mi-green);
+      border: 1px solid rgba(0, 200, 83, 0.3);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-lg);
+      backdrop-filter: blur(25px);
+      -webkit-backdrop-filter: blur(25px);
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-sec);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Live Gauges Row */
+    .gauges-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .gauge-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .gauge-svg-wrap {
+      position: relative;
+      width: 82px;
+      height: 82px;
+    }
+
+    .gauge-svg {
+      transform: rotate(-90deg);
+      width: 100%;
+      height: 100%;
+    }
+
+    .gauge-bg {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.08);
+      stroke-width: 6;
+    }
+
+    .gauge-prog {
+      fill: none;
+      stroke-width: 6;
+      stroke-linecap: round;
+      stroke-dasharray: 226;
+      stroke-dashoffset: 70;
+      transition: stroke-dashoffset 0.6s ease, stroke 0.3s ease;
+    }
+
+    .gauge-center-text {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .gauge-val {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    .gauge-unit {
+      font-size: 10px;
+      color: var(--text-sec);
+      font-weight: 500;
+    }
+
+    .gauge-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-sec);
+      margin-top: 8px;
+    }
+
+    /* Big Main Action Button */
+    .main-toggle-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      background: linear-gradient(135deg, rgba(35, 35, 42, 0.9), rgba(24, 24, 28, 0.9));
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-lg);
+      margin-bottom: 14px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .main-toggle-card:active {
+      transform: scale(0.985);
+    }
+
+    .main-toggle-info h3 {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .main-toggle-info p {
+      font-size: 12px;
+      color: var(--text-sec);
+    }
+
+    /* Miuix Switch */
+    .mi-switch {
+      position: relative;
+      display: inline-block;
+      width: 52px;
+      height: 30px;
+      flex-shrink: 0;
+    }
+
+    .mi-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: rgba(255, 255, 255, 0.16);
+      transition: 0.3s cubic-bezier(0.25, 0.1, 0.25, 1);
+      border-radius: 34px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 24px;
+      width: 24px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: 0.3s cubic-bezier(0.25, 0.1, 0.25, 1);
+      border-radius: 50%;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    }
+
+    input:checked + .slider {
+      background-color: var(--mi-green);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(22px);
+    }
+
+    /* Settings Rows */
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .setting-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .setting-info {
+      flex: 1;
+      padding-right: 12px;
+    }
+
+    .setting-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .setting-desc {
+      font-size: 12px;
+      color: var(--text-sec);
+      line-height: 1.35;
+    }
+
+    /* Sliders */
+    .slider-container {
+      margin-top: 10px;
+      width: 100%;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-sec);
+      margin-bottom: 6px;
+    }
+
+    .slider-val {
+      color: var(--mi-orange);
+      font-weight: 700;
+    }
+
+    input[type=range] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 3px;
+      outline: none;
+    }
+
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+      cursor: pointer;
+    }
+
+    /* Games Tags */
+    .tags-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .game-tag {
+      background: rgba(255, 255, 255, 0.08);
+      font-size: 11px;
+      padding: 5px 10px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 500;
+    }
+
+    .game-tag-remove {
+      cursor: pointer;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: bold;
+    }
+
+    .add-tag-btn {
+      background: var(--mi-orange-glow);
+      color: var(--mi-orange);
+      border: 1px dashed rgba(255, 105, 0, 0.4);
+      font-size: 11px;
+      padding: 5px 10px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    /* Power Visualizer */
+    .flow-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 16px 8px;
+    }
+
+    .flow-node {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-sec);
+      gap: 6px;
+    }
+
+    .flow-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .flow-arrow {
+      font-size: 14px;
+      color: var(--mi-green);
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.4; transform: scale(0.95); }
+      50% { opacity: 1; transform: scale(1.05); }
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: rgba(36, 36, 42, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+      color: white;
+      padding: 10px 20px;
+      border-radius: 30px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+      z-index: 1000;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-title">
+      Surge MCA <span class="badge-hyperos">HyperOS</span>
+    </div>
+    <div id="statusPill" class="status-pill">
+      <div class="status-dot"></div>
+      <span id="statusPillText">Connecting...</span>
+    </div>
+  </div>
+
+  <!-- Main Action Card -->
+  <div class="main-toggle-card" onclick="toggleMainBypass()">
+    <div class="main-toggle-info">
+      <h3 id="mainToggleTitle">Bypass Charging</h3>
+      <p id="mainToggleSubtitle">Direct USB pass-through, zero battery heat</p>
+    </div>
+    <label class="mi-switch" onclick="event.stopPropagation()">
+      <input type="checkbox" id="mainBypassSwitch" onchange="toggleMainBypass()">
+      <span class="slider"></span>
+    </label>
+  </div>
+
+  <!-- Live Gauges Card -->
+  <div class="card">
+    <div class="card-title">Live Hardware Telemetry</div>
+    <div class="gauges-grid">
+      <!-- Battery % -->
+      <div class="gauge-item">
+        <div class="gauge-svg-wrap">
+          <svg class="gauge-svg" viewBox="0 0 80 80">
+            <circle class="gauge-bg" cx="40" cy="40" r="36"></circle>
+            <circle id="gaugeBatteryProg" class="gauge-prog" stroke="#00C853" cx="40" cy="40" r="36"></circle>
+          </svg>
+          <div class="gauge-center-text">
+            <span id="gaugeBatteryVal" class="gauge-val">--</span>
+            <span class="gauge-unit">%</span>
+          </div>
+        </div>
+        <span class="gauge-label">Battery</span>
+      </div>
+
+      <!-- Temperature -->
+      <div class="gauge-item">
+        <div class="gauge-svg-wrap">
+          <svg class="gauge-svg" viewBox="0 0 80 80">
+            <circle class="gauge-bg" cx="40" cy="40" r="36"></circle>
+            <circle id="gaugeTempProg" class="gauge-prog" stroke="#FF6900" cx="40" cy="40" r="36"></circle>
+          </svg>
+          <div class="gauge-center-text">
+            <span id="gaugeTempVal" class="gauge-val">--</span>
+            <span class="gauge-unit">°C</span>
+          </div>
+        </div>
+        <span class="gauge-label">Temp</span>
+      </div>
+
+      <!-- Current Flow -->
+      <div class="gauge-item">
+        <div class="gauge-svg-wrap">
+          <svg class="gauge-svg" viewBox="0 0 80 80">
+            <circle class="gauge-bg" cx="40" cy="40" r="36"></circle>
+            <circle id="gaugeCurrentProg" class="gauge-prog" stroke="#0A84FF" cx="40" cy="40" r="36"></circle>
+          </svg>
+          <div class="gauge-center-text">
+            <span id="gaugeCurrentVal" class="gauge-val">--</span>
+            <span class="gauge-unit">mA</span>
+          </div>
+        </div>
+        <span class="gauge-label">Current</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Power Flow Visualizer -->
+  <div class="card">
+    <div class="card-title">Power Distribution</div>
+    <div class="flow-card">
+      <div class="flow-node">
+        <div class="flow-icon">⚡</div>
+        <span>Wall USB</span>
+      </div>
+      <div class="flow-arrow">➔</div>
+      <div class="flow-node">
+        <div class="flow-icon">🎛️</div>
+        <span>Surge MCA</span>
+      </div>
+      <div class="flow-arrow">➔</div>
+      <div class="flow-node" id="destNode">
+        <div class="flow-icon" id="destIcon">📱</div>
+        <span id="destText">Logic Board</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- HyperCool Automation Features -->
+  <div class="card">
+    <div class="card-title">HyperCool Automation</div>
+
+    <!-- Screen On Only -->
+    <div class="setting-row">
+      <div class="setting-info">
+        <div class="setting-title">Only When Screen On</div>
+        <div class="setting-desc">Auto-resume fast charging when phone is locked or screen is turned off</div>
+      </div>
+      <label class="mi-switch">
+        <input type="checkbox" id="screenOnSwitch" onchange="updateConfig('ONLY_SCREEN_ON', this.checked ? 1 : 0)">
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <!-- Game Auto-Bypass -->
+    <div class="setting-row" style="flex-direction: column; align-items: stretch;">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div class="setting-info">
+          <div class="setting-title">Game Auto-Bypass</div>
+          <div class="setting-desc">Automatically switch to bypass when launching supported games</div>
+        </div>
+        <label class="mi-switch">
+          <input type="checkbox" id="gameBypassSwitch" onchange="updateConfig('GAME_BYPASS_ENABLED', this.checked ? 1 : 0)">
+          <span class="slider"></span>
+        </label>
+      </div>
+      
+      <!-- Tags -->
+      <div class="tags-container" id="gamesTagContainer"></div>
+    </div>
+
+    <!-- Thermal Protection -->
+    <div class="setting-row" style="flex-direction: column; align-items: stretch;">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div class="setting-info">
+          <div class="setting-title">Thermal Cooldown Protection</div>
+          <div class="setting-desc">Force bypass if battery gets too hot, resume once cooled down</div>
+        </div>
+        <label class="mi-switch">
+          <input type="checkbox" id="tempTriggerSwitch" onchange="updateConfig('TEMP_TRIGGER_ENABLED', this.checked ? 1 : 0)">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="slider-container">
+        <div class="slider-header">
+          <span>Cutoff Temperature</span>
+          <span id="tempLimitLabel" class="slider-val">42°C</span>
+        </div>
+        <input type="range" id="tempSlider" min="38" max="46" step="1" value="42" oninput="onTempSlider(this.value)">
+      </div>
+    </div>
+
+    <!-- Battery Level Cap -->
+    <div class="setting-row" style="flex-direction: column; align-items: stretch;">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div class="setting-info">
+          <div class="setting-title">Battery Level Cap</div>
+          <div class="setting-desc">Stop charging and hold charge at target percentage</div>
+        </div>
+        <label class="mi-switch">
+          <input type="checkbox" id="chargeLimitSwitch" onchange="updateConfig('CHARGE_LIMIT_ENABLED', this.checked ? 1 : 0)">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="slider-container">
+        <div class="slider-header">
+          <span>Target Battery Level</span>
+          <span id="chargeLimitLabel" class="slider-val">80%</span>
+        </div>
+        <input type="range" id="chargeSlider" min="60" max="95" step="5" value="80" oninput="onChargeSlider(this.value)">
+      </div>
+    </div>
+
+  </div>
+
+  <div id="toast" class="toast">Action Applied</div>
+
+  <script>
+    let state = null;
+    const CIRCLE_CIRCUMFERENCE = 226;
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2000);
+    }
+
+    async function runCommand(cmd) {
+      if (window.ksu && window.ksu.exec) {
+        return new Promise(resolve => {
+          ksu.exec(cmd, (errno, stdout, stderr) => {
+            resolve({ errno, stdout, stderr });
+          });
+        });
+      } else {
+        // Fallback for browser testing or local web server
+        try {
+          const res = await fetch('/api/exec?cmd=' + encodeURIComponent(cmd));
+          return await res.json();
+        } catch (e) {
+          console.warn('ksu not available, running in simulated mode');
+          return { errno: 0, stdout: '' };
+        }
+      }
+    }
+
+    async function fetchStatus() {
+      let data = null;
+      if (window.ksu && window.ksu.exec) {
+        const res = await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass status --json');
+        try {
+          data = JSON.parse(res.stdout);
+        } catch(e) {}
+      } else {
+        // Mock data if running standalone without root bridge
+        data = {
+          battery: { capacity: 56, current_ma: -1979, temp_raw: 362 },
+          usb: { online: 1 },
+          bypass: { active: false },
+          foreground_app: "com.agy",
+          config: {
+            only_screen_on: 1,
+            game_bypass: 1,
+            games_list: "com.miHoYo.GenshinImpact,com.mobile.legends,com.dts.freefireth",
+            temp_trigger_enabled: 1,
+            temp_limit: 420,
+            charge_limit_enabled: 1,
+            charge_limit: 80
+          }
+        };
+      }
+
+      if (data) {
+        state = data;
+        renderState();
+      }
+    }
+
+    function renderState() {
+      if (!state) return;
+
+      // 1. Header Pill
+      const pill = document.getElementById('statusPill');
+      const pillText = document.getElementById('statusPillText');
+      if (state.bypass.active) {
+        pill.className = 'status-pill active';
+        pillText.textContent = 'Bypass Active';
+      } else if (state.usb.online) {
+        pill.className = 'status-pill';
+        pillText.textContent = 'Fast Charging';
+      } else {
+        pill.className = 'status-pill';
+        pillText.textContent = 'Unplugged';
+      }
+
+      // 2. Main Switch
+      document.getElementById('mainBypassSwitch').checked = state.bypass.active;
+      document.getElementById('mainToggleTitle').textContent = state.bypass.active ? "Bypass Active" : "Bypass Inactive";
+      document.getElementById('mainToggleSubtitle').textContent = state.bypass.active ? "Power drawn 100% from USB cable" : "Charging battery normally";
+
+      // 3. Gauges
+      // Battery
+      const cap = state.battery.capacity;
+      document.getElementById('gaugeBatteryVal').textContent = cap;
+      const batOffset = CIRCLE_CIRCUMFERENCE - (CIRCLE_CIRCUMFERENCE * cap / 100);
+      document.getElementById('gaugeBatteryProg').style.strokeDashoffset = batOffset;
+
+      // Temp
+      const tempC = (state.battery.temp_raw / 10).toFixed(1);
+      document.getElementById('gaugeTempVal').textContent = tempC;
+      const tempPct = Math.min(Math.max((tempC - 20) / 30, 0), 1);
+      const tempOffset = CIRCLE_CIRCUMFERENCE - (CIRCLE_CIRCUMFERENCE * tempPct);
+      document.getElementById('gaugeTempProg').style.strokeDashoffset = tempOffset;
+      document.getElementById('gaugeTempProg').style.stroke = tempC >= 40 ? "#FF3D00" : "#FF6900";
+
+      // Current
+      const curMa = state.battery.current_ma;
+      document.getElementById('gaugeCurrentVal').textContent = Math.abs(curMa);
+      const curOffset = curMa === 0 ? CIRCLE_CIRCUMFERENCE : CIRCLE_CIRCUMFERENCE - (CIRCLE_CIRCUMFERENCE * Math.min(Math.abs(curMa)/4000, 1));
+      document.getElementById('gaugeCurrentProg').style.strokeDashoffset = curOffset;
+      document.getElementById('gaugeCurrentProg').style.stroke = curMa === 0 ? "#00C853" : "#0A84FF";
+
+      // 4. Power Destination Node
+      if (state.bypass.active) {
+        document.getElementById('destIcon').textContent = "📱";
+        document.getElementById('destText').textContent = "Direct Pass-Through";
+      } else {
+        document.getElementById('destIcon').textContent = "🔋";
+        document.getElementById('destText').textContent = "Battery Cells";
+      }
+
+      // 5. Config switches
+      document.getElementById('screenOnSwitch').checked = state.config.only_screen_on === 1;
+      document.getElementById('gameBypassSwitch').checked = state.config.game_bypass === 1;
+      document.getElementById('tempTriggerSwitch').checked = state.config.temp_trigger_enabled === 1;
+      document.getElementById('tempSlider').value = Math.round(state.config.temp_limit / 10);
+      document.getElementById('tempLimitLabel').textContent = Math.round(state.config.temp_limit / 10) + '°C';
+      document.getElementById('chargeLimitSwitch').checked = state.config.charge_limit_enabled === 1;
+      document.getElementById('chargeSlider').value = state.config.charge_limit;
+      document.getElementById('chargeLimitLabel').textContent = state.config.charge_limit + '%';
+
+      // 6. Games Tags
+      renderGameTags(state.config.games_list || "");
+    }
+
+    function renderGameTags(gamesStr) {
+      const container = document.getElementById('gamesTagContainer');
+      container.innerHTML = '';
+      const list = gamesStr.split(',').map(s => s.trim()).filter(Boolean);
+      list.forEach(game => {
+        const tag = document.createElement('div');
+        tag.className = 'game-tag';
+        const name = game.split('.').pop() || game;
+        tag.innerHTML = `<span>${name}</span> <span class="game-tag-remove" onclick="removeGame('${game}')">&times;</span>`;
+        container.appendChild(tag);
+      });
+
+      const addBtn = document.createElement('div');
+      addBtn.className = 'add-tag-btn';
+      addBtn.textContent = '+ Add App';
+      addBtn.onclick = promptAddGame;
+      container.appendChild(addBtn);
+    }
+
+    async function toggleMainBypass() {
+      const next = !document.getElementById('mainBypassSwitch').checked;
+      const cmd = next ? 'sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass on' : 'sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass off';
+      await runCommand(cmd);
+      showToast(next ? "Bypass Activated (0 mA)" : "Normal Charging Resumed");
+      setTimeout(fetchStatus, 800);
+    }
+
+    async function updateConfig(key, val) {
+      await runCommand(`su -c 'sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass config ${key} ${val}'`);
+      showToast("Config Updated");
+      setTimeout(fetchStatus, 500);
+    }
+
+    async function onTempSlider(val) {
+      document.getElementById('tempLimitLabel').textContent = val + '°C';
+      await runCommand(`sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass temp ${val}`);
+    }
+
+    async function onChargeSlider(val) {
+      document.getElementById('chargeLimitLabel').textContent = val + '%';
+      await runCommand(`sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass limit ${val}`);
+    }
+
+    async function promptAddGame() {
+      const pkg = prompt("Enter package name to auto-bypass (e.g. com.miHoYo.GenshinImpact):", state.foreground_app || "");
+      if (pkg && pkg.trim()) {
+        await runCommand(`sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass game-add ${pkg.trim()}`);
+        showToast("Game Added: " + pkg.trim());
+        setTimeout(fetchStatus, 600);
+      }
+    }
+
+    async function removeGame(pkg) {
+      if (confirm("Remove " + pkg + " from auto-bypass list?")) {
+        const cur = (state.config.games_list || "").split(',').map(s => s.trim()).filter(s => s && s !== pkg).join(',');
+        await runCommand(`sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass config GAME_LIST '"${cur}"'`);
+        showToast("Game Removed");
+        setTimeout(fetchStatus, 600);
+      }
+    }
+
+    // Polling loop
+    fetchStatus();
+    setInterval(fetchStatus, 3000);
+  </script>
+</body>
+</html>
