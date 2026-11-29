@@ -1245,8 +1245,8 @@
     function renderState() {
       if (!state) return;
 
-      const isBypass = state.bypass.active;
       const isUsbOn = state.usb.online === 1;
+      const isBypass = state.bypass.active && isUsbOn;
       const curMa = state.battery.current_ma;
       const voltV = (state.battery.voltage_raw / 1000000).toFixed(2);
       const tempC = (state.battery.temp_raw / 10).toFixed(1);
@@ -1274,11 +1274,23 @@
       }
 
       // 2. Main Switch
-      document.getElementById('mainBypassSwitch').checked = isBypass;
-      document.getElementById('mainToggleTitle').textContent = isBypass ? "Bypass Active" : "Bypass Inactive";
-      document.getElementById('mainToggleSubtitle').textContent = isBypass 
-        ? "Power drawn 100% from USB cable" 
-        : (isUsbOn ? "Charging battery normally" : "Device running on battery power");
+      const mainSwitch = document.getElementById('mainBypassSwitch');
+      const mainTitle = document.getElementById('mainToggleTitle');
+      const mainSubtitle = document.getElementById('mainToggleSubtitle');
+
+      if (!isUsbOn) {
+        mainSwitch.checked = false;
+        mainSwitch.disabled = true;
+        mainTitle.textContent = "Bypass Inactive";
+        mainSubtitle.textContent = "Connect USB charger to activate bypass";
+      } else {
+        mainSwitch.disabled = false;
+        mainSwitch.checked = isBypass;
+        mainTitle.textContent = isBypass ? "Bypass Active" : "Bypass Inactive";
+        mainSubtitle.textContent = isBypass 
+          ? "Power drawn 100% from USB cable" 
+          : "Charging battery normally";
+      }
 
       // 3. Gauges (4 Rings)
       // Battery %
@@ -1672,7 +1684,14 @@
     }
 
     async function toggleMainBypass(forcedNext) {
-      const isCurrentlyActive = state ? state.bypass.active : false;
+      const isUsbOn = state ? (state.usb.online === 1) : false;
+      if (!isUsbOn) {
+        showToast("Connect USB charger to activate bypass");
+        if (state) renderState();
+        return;
+      }
+
+      const isCurrentlyActive = state ? (state.bypass.active && isUsbOn) : false;
       const next = (typeof forcedNext === 'boolean') ? forcedNext : !isCurrentlyActive;
 
       document.getElementById('mainBypassSwitch').checked = next;

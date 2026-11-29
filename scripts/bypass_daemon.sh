@@ -42,6 +42,7 @@ LAST_REASON=""
 THERMAL_CUTOFF_ACTIVE=0
 BATTERY_TARGET_ACTIVE=0
 LAST_BATTERY_LEVEL_CONFIG=-1
+PREV_USB_ON=-1
 
 is_screen_on() {
     local wake=$(dumpsys power 2>/dev/null | grep -m 1 "mWakefulness=")
@@ -125,15 +126,25 @@ while true; do
         rm -f /data/adb/xm_bypass/manual_override 2>/dev/null
         BATTERY_TARGET_ACTIVE=0
         THERMAL_CUTOFF_ACTIVE=0
-        if [ "$CURRENT_BYPASS_STATE" -eq 1 ]; then
+        if [ "$CURRENT_BYPASS_STATE" != "0" ]; then
             echo "$(date '+%Y-%m-%d %H:%M:%S') [DAEMON] Charger disconnected. Resetting bypass vote."
             echo "bypass all 1" > "$MCA_NODE" 2>/dev/null
             echo "test all 1" > "$MCA_NODE" 2>/dev/null
             CURRENT_BYPASS_STATE=0
             LAST_REASON=""
         fi
+        PREV_USB_ON=0
         sleep "$CHECK_INTERVAL_DISCHARGING" & wait $! 2>/dev/null
         continue
+    fi
+
+    # USB connected transition
+    if [ "$PREV_USB_ON" != "1" ]; then
+        echo "$(date '+%Y-%m-%d %H:%M:%S') [DAEMON] Charger connected. Initializing hardware voter."
+        echo "bypass all 1" > "$MCA_NODE" 2>/dev/null
+        echo "test all 1" > "$MCA_NODE" 2>/dev/null
+        CURRENT_BYPASS_STATE=0
+        PREV_USB_ON=1
     fi
 
     CAP=$(cat "$BATTERY_CAPACITY" 2>/dev/null || echo 0)

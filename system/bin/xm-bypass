@@ -60,6 +60,12 @@ check_mca() {
 enable_bypass() {
     check_root
     check_mca
+    local usb_on=$(cat "$USB_ONLINE" 2>/dev/null || echo 0)
+    if [ "$usb_on" != "1" ]; then
+        echo "[!] Error: USB charger is disconnected."
+        echo "    Bypass charging requires an active USB power connection."
+        return 1
+    fi
     mkdir -p /data/adb/xm_bypass
     echo "force_on" > /data/adb/xm_bypass/manual_override
     echo "bypass all 0" > "$MCA_NODE"
@@ -76,8 +82,8 @@ disable_bypass() {
     check_root
     check_mca
     rm -f /data/adb/xm_bypass/manual_override 2>/dev/null
-    echo "bypass all 1" > "$MCA_NODE"
-    echo "test all 1" > "$MCA_NODE"
+    echo "bypass all 1" > "$MCA_NODE" 2>/dev/null
+    echo "test all 1" > "$MCA_NODE" 2>/dev/null
     echo "[✓] Bypass Charging DEACTIVATED (Normal charging restored)."
     echo "    - MCA Voter state: $(cat "$MCA_NODE" 2>/dev/null | tr '\n' ' ')"
     sleep 1
@@ -120,11 +126,13 @@ output_json_status() {
     fi
 
     local is_bypass="false"
-    case "$voters" in
-        *bypass\ 0*|*test\ 0*)
-            is_bypass="true"
-            ;;
-    esac
+    if [ "$usb_on" = "1" ]; then
+        case "$voters" in
+            *bypass\ 0*|*test\ 0*)
+                is_bypass="true"
+                ;;
+        esac
+    fi
 
     local dev_market=$(getprop ro.product.marketname 2>/dev/null)
     [ -z "$dev_market" ] && dev_market=$(getprop ro.product.model 2>/dev/null || echo "Xiaomi Device")
