@@ -1,6 +1,6 @@
 id=xiaomi_mca_bypass
 name=Xiaomi Surge MCA Bypass Charging
-version=v1.1.0
-versionCode=110
+version=v1.2.0
+versionCode=120
 author=cramqin
-description=Hardware bypass charging module for Xiaomi 17 & Surge MCA. Includes HyperCool-style automation (thermal cooldown, gaming detection, screen-on only) and a native Miuix WebUI.
+description=Hardware bypass charging module for Xiaomi 17 & Surge MCA. Zero-mount architecture (no meta-module required), HyperCool automation, and native Miuix WebUI.

@@ -30,6 +30,14 @@ else
     ui_print "- Existing configuration preserved at /data/adb/xm_bypass/xm_bypass.conf"
 fi
 
+# Mark skip_mount so KernelSU does not require a meta-module (magic_mount_rs)
+touch "$MODPATH/skip_mount"
+
+# Symlink CLI binary into KernelSU and APatch binary paths so xm-bypass works immediately
+mkdir -p /data/adb/ksu/bin /data/adb/ap/bin 2>/dev/null
+ln -sf "$MODPATH/system/bin/xm-bypass" /data/adb/ksu/bin/xm-bypass 2>/dev/null
+ln -sf "$MODPATH/system/bin/xm-bypass" /data/adb/ap/bin/xm-bypass 2>/dev/null
+
 # Set permissions
 set_perm_recursive "$MODPATH" 0 0 0755 0644
 set_perm_recursive "$MODPATH/system/bin" 0 0 0755 0755
