@@ -458,8 +458,6 @@ case "$1" in
             exit 1
         fi
         set_config_val "$2" "$3"
-        # If user updates automation configs, clear manual override
-        rm -f /data/adb/xm_bypass/manual_override 2>/dev/null
         ;;
     list-apps)
         list_apps "$2"

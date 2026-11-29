@@ -128,7 +128,23 @@ while true; do
         continue
     fi
 
-    # 1.5 Manual Override Check (respect user's manual ON/OFF toggle)
+    # 2. Screen state check (when ONLY_SCREEN_ON is enabled)
+    if [ "$ONLY_SCREEN_ON" = "1" ]; then
+        if ! is_screen_on; then
+            # Screen is OFF: allow full charging while phone is asleep/locked
+            if [ "$CURRENT_BYPASS_STATE" != "0" ]; then
+                echo "$(date '+%Y-%m-%d %H:%M:%S') [DAEMON] Screen is OFF. Resuming fast charging while screen is locked."
+                echo "bypass all 1" > "$MCA_NODE" 2>/dev/null
+                echo "test all 1" > "$MCA_NODE" 2>/dev/null
+                CURRENT_BYPASS_STATE=0
+                LAST_REASON=""
+            fi
+            sleep 3
+            continue
+        fi
+    fi
+
+    # 3. Manual Override Check (respect user's manual ON/OFF toggle when screen is awake)
     MANUAL_OVERRIDE=$(cat /data/adb/xm_bypass/manual_override 2>/dev/null || echo "none")
     if [ "$MANUAL_OVERRIDE" = "force_on" ]; then
         if [ "$CURRENT_BYPASS_STATE" != "1" ]; then
@@ -152,22 +168,6 @@ while true; do
         fi
         sleep "$CHECK_INTERVAL_CHARGING"
         continue
-    fi
-
-    # 2. Screen state check
-    if [ "$ONLY_SCREEN_ON" = "1" ]; then
-        if ! is_screen_on; then
-            # Screen is OFF: allow full charging while phone is asleep/locked
-            if [ "$CURRENT_BYPASS_STATE" -eq 1 ]; then
-                echo "$(date '+%Y-%m-%d %H:%M:%S') [DAEMON] Screen is OFF. Resuming fast charging for screen-off charging."
-                echo "bypass all 1" > "$MCA_NODE" 2>/dev/null
-                echo "test all 1" > "$MCA_NODE" 2>/dev/null
-                CURRENT_BYPASS_STATE=0
-                LAST_REASON=""
-            fi
-            sleep 5
-            continue
-        fi
     fi
 
     CAP=$(cat "$BATTERY_CAPACITY" 2>/dev/null || echo 0)
