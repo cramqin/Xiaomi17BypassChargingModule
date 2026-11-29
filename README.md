@@ -8,6 +8,29 @@
 
 ---
 
+<div align="center">
+  <table>
+    <tr>
+      <th align="center">⚡ Bypass Active (True 0 mA Pass-Through)</th>
+      <th align="center">🔋 Normal Fast Charging</th>
+    </tr>
+    <tr>
+      <td><img src="assets/screenshot_bypass_active.jpg" width="340" alt="Bypass Active"></td>
+      <td><img src="assets/screenshot_fast_charging.jpg" width="340" alt="Fast Charging"></td>
+    </tr>
+    <tr>
+      <th align="center">🧊 Smart Automation & Thermal Cooldown</th>
+      <th align="center">🎮 Game & Multitasking Detection</th>
+    </tr>
+    <tr>
+      <td><img src="assets/screenshot_smart_automation.jpg" width="340" alt="Smart Automation"></td>
+      <td><img src="assets/screenshot_game_multitasking.jpg" width="340" alt="Game Detection"></td>
+    </tr>
+  </table>
+</div>
+
+---
+
 ## ⚡ The Breakthrough: Why Traditional Bypass Methods Failed
 
 On standard Qualcomm or generic Android devices, traditional power management methods attempt to stop charging by writing `0` to legacy nodes:
@@ -71,31 +94,6 @@ Tested and verified live on **Xiaomi 17** connected to a high-wattage smart char
 - **Root Manager Compatibility:** Works seamlessly on **KernelSU**, **Magisk**, and **APatch**.
 - **CLI Utility (`xm-bypass`):** Control via terminal (`xm-bypass on|off|status|temp|web`).
 - **Zero-Install Standalone Option:** Includes `scripts/standalone_bypass.sh` for direct execution via ADB/Shizuku/Termux without flashing.
-
----
-
-## 📸 Screenshots & WebUI Dashboard
-
-<div align="center">
-  <table>
-    <tr>
-      <th align="center">⚡ Bypass Active (True 0 mA Pass-Through)</th>
-      <th align="center">🔋 Normal Fast Charging</th>
-    </tr>
-    <tr>
-      <td><img src="assets/screenshot_bypass_active.jpg" width="340" alt="Bypass Active"></td>
-      <td><img src="assets/screenshot_fast_charging.jpg" width="340" alt="Fast Charging"></td>
-    </tr>
-    <tr>
-      <th align="center">🧊 Smart Automation & Thermal Cooldown</th>
-      <th align="center">🎮 Game & Multitasking Detection</th>
-    </tr>
-    <tr>
-      <td><img src="assets/screenshot_smart_automation.jpg" width="340" alt="Smart Automation"></td>
-      <td><img src="assets/screenshot_game_multitasking.jpg" width="340" alt="Game Detection"></td>
-    </tr>
-  </table>
-</div>
 
 ---
 
