@@ -1,7 +1,7 @@
 #!/system/bin/sh
 #
 # Xiaomi Surge MCA Intelligent Bypass Charging Daemon
-# Full HyperCool-style automation:
+# Full intelligent bypass automation:
 # - Thermal cutoff and cooldown recovery
 # - Automatic foreground game detection
 # - Screen-on only bypass (resumes fast charging when phone is locked)

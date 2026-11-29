@@ -213,7 +213,7 @@ show_status() {
     else
         echo "  Daemon Status:      STOPPED"
     fi
-    echo "  HyperCool Features:"
+    echo "  Smart Automation Features:"
     echo "    - Screen-On Only: $([ "$ONLY_SCREEN_ON" = "1" ] && echo "ENABLED" || echo "DISABLED")"
     echo "    - Game Bypass:    $([ "$GAME_BYPASS_ENABLED" = "1" ] && echo "ENABLED" || echo "DISABLED")"
     echo "    - Thermal Limit:  $((TEMP_LIMIT / 10)).$((TEMP_LIMIT % 10))°C (Resume: $((TEMP_RESUME / 10)).$((TEMP_RESUME % 10))°C)"

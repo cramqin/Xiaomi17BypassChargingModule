@@ -8,9 +8,9 @@
 
 ---
 
-## ⚡ The Breakthrough: Why Traditional Bypass Tools Failed
+## ⚡ The Breakthrough: Why Traditional Bypass Methods Failed
 
-On standard Qualcomm or generic Android devices, power management tools such as **ACC (Advanced Charging Controller)** and **HyperCool** attempt to stop charging by writing `0` to legacy nodes:
+On standard Qualcomm or generic Android devices, traditional power management methods attempt to stop charging by writing `0` to legacy nodes:
 ```bash
 echo 0 > /sys/class/power_supply/battery/charging_enabled
 echo 1 > /sys/class/power_supply/battery/input_suspend
@@ -46,13 +46,13 @@ echo "bypass all 1" > /sys/class/xm_power/charger/charge_interface/charge_enable
 
 ## 📊 Live Verification & Benchmarks
 
-Tested and verified live on **Xiaomi 17** connected to a CUKTECH high-wattage smart charger:
+Tested and verified live on **Xiaomi 17** connected to a high-wattage smart charger:
 
 | Metric | Normal Fast Charging | True Bypass Mode (`bypass all 0`) |
 | :--- | :--- | :--- |
 | **Battery Current (`current_now`)** | `-2,274,000 µA` (~2.3A - 4.5A) | **`0 µA` (0.00 mA)** |
 | **Battery Level (`capacity`)** | Rapidly climbs | **Frozen (Exact percentage held)** |
-| **Charger Power (CUKTECH)** | 25W – 65W+ | **~2.5W – 4.0W** (Idle) / **~6W – 10W** (Gaming load) |
+| **Wall Charger Power** | 25W – 65W+ | **~2.5W – 4.0W** (Idle) / **~6W – 10W** (Gaming load) |
 | **Battery Heat** | Rises quickly (37°C – 43°C+) | **Cools down to ambient temperature** |
 
 > **Result:** The battery is completely bypassed. 100% of device operational power (screen, CPU, GPU, modem, RAM) is drawn directly from the USB cable without putting a single milliampere into or taking energy out of the battery cells.
@@ -63,7 +63,7 @@ Tested and verified live on **Xiaomi 17** connected to a CUKTECH high-wattage sm
 
 - **True Hardware Pass-Through:** Eliminates battery heat and degradation during gaming or heavy workloads by drawing power directly from USB.
 - **🎨 Native Miuix WebUI:** Includes an authentic HyperOS / MIUI styled WebUI integrated into KernelSU and APatch module view (and accessible in any browser via `su -c xm-bypass web`).
-- **🧊 HyperCool-Style Zero-Wakelock Automation (`bypass_daemon.sh`):**
+- **🧊 Zero-Wakelock Smart Automation (`bypass_daemon.sh`):**
   - **Only When Screen Is On:** When you lock your phone or turn off the screen, bypass is automatically disengaged so your device charges at full fast-charging speed while idle!
   - **Auto Game Detection:** Automatically detects foreground games (e.g. Genshin Impact, MLBB, PUBG, etc.) and engages bypass immediately.
   - **Thermal Cutoff & Cooldown Recovery:** Automatically triggers bypass if battery temp hits your cutoff (e.g. `42°C`), and resumes charging once cooled (e.g. `38°C`).
