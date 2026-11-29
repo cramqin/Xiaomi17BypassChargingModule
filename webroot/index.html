@@ -424,41 +424,350 @@
       cursor: pointer;
     }
 
-    /* Games Tags */
-    .tags-container {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
+    /* Game & App List (Miuix Clean Card List) */
+    .app-list-section {
       margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
 
-    .game-tag {
-      background: rgba(255, 255, 255, 0.08);
-      font-size: 11px;
-      padding: 5px 10px;
-      border-radius: 12px;
+    .app-card {
+      background: var(--card-inner);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: var(--radius-md);
+      padding: 8px 12px;
       display: flex;
       align-items: center;
-      gap: 5px;
-      font-weight: 500;
+      gap: 10px;
     }
 
-    .game-tag-remove {
-      cursor: pointer;
-      color: var(--text-muted);
+    .app-card-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      object-fit: cover;
+      background: rgba(255, 255, 255, 0.08);
+      flex-shrink: 0;
+    }
+
+    .app-card-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .app-card-title {
       font-size: 13px;
-      font-weight: bold;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
 
-    .add-tag-btn {
-      background: var(--mi-orange-glow);
-      color: var(--mi-orange);
-      border: 1px dashed rgba(255, 105, 0, 0.4);
-      font-size: 11px;
-      padding: 5px 10px;
-      border-radius: 12px;
+    .app-card-pkg {
+      font-size: 10px;
+      color: var(--text-sec);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 1px;
+    }
+
+    .badge-game {
+      background: rgba(10, 132, 255, 0.2);
+      color: #0A84FF;
+      font-size: 9px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .btn-remove-app {
+      background: rgba(255, 59, 48, 0.12);
+      color: #FF3B30;
+      border: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
       cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .btn-open-picker {
+      background: linear-gradient(135deg, rgba(255, 105, 0, 0.18), rgba(255, 105, 0, 0.06));
+      border: 1px solid rgba(255, 105, 0, 0.35);
+      color: var(--mi-orange);
+      font-size: 13px;
       font-weight: 600;
+      padding: 11px 16px;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      margin-top: 10px;
+      width: 100%;
+      transition: transform 0.1s;
+    }
+
+    .btn-open-picker:active {
+      transform: scale(0.98);
+    }
+
+    /* Modal / Bottom Sheet App Picker */
+    .modal-backdrop {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      z-index: 999;
+      display: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      align-items: flex-end;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+      opacity: 1;
+    }
+
+    .picker-sheet {
+      background: #1C1C1E;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-bottom: none;
+      border-radius: 22px 22px 0 0;
+      width: 100%;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.6);
+      transform: translateY(100%);
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .modal-backdrop.show .picker-sheet {
+      transform: translateY(0);
+    }
+
+    .sheet-handle-bar {
+      width: 36px;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 2px;
+      margin: 10px auto 4px;
+    }
+
+    .sheet-header {
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .sheet-title-wrap h3 {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin: 0;
+    }
+
+    .sheet-title-wrap p {
+      font-size: 11px;
+      color: var(--text-sec);
+      margin: 2px 0 0 0;
+    }
+
+    .btn-sheet-close {
+      background: rgba(255, 255, 255, 0.1);
+      border: none;
+      color: var(--text-primary);
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Search Box */
+    .search-box-wrap {
+      padding: 10px 16px 8px;
+      position: relative;
+    }
+
+    .search-input {
+      width: 100%;
+      background: var(--card-inner);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 10px 14px 10px 38px;
+      font-size: 14px;
+      color: #FFFFFF;
+      outline: none;
+      box-sizing: border-box;
+    }
+
+    .search-input:focus {
+      border-color: var(--mi-orange);
+    }
+
+    .search-icon-fixed {
+      position: absolute;
+      left: 28px;
+      top: 20px;
+      font-size: 14px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    /* Filter Tabs */
+    .filter-tabs {
+      display: flex;
+      gap: 6px;
+      padding: 0 16px 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      overflow-x: auto;
+    }
+
+    .filter-tab {
+      background: var(--card-inner);
+      color: var(--text-sec);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .filter-tab.active {
+      background: var(--mi-orange);
+      color: #FFFFFF;
+      border-color: var(--mi-orange);
+    }
+
+    /* App List in Picker */
+    .picker-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      -webkit-overflow-scrolling: touch;
+      min-height: 250px;
+      max-height: 50vh;
+    }
+
+    .picker-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 12px;
+      border-radius: var(--radius-md);
+      background: var(--card-inner);
+      border: 1px solid rgba(255, 255, 255, 0.03);
+      cursor: pointer;
+    }
+
+    .picker-item:active {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .picker-item-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      object-fit: cover;
+      background: rgba(255, 255, 255, 0.06);
+      flex-shrink: 0;
+    }
+
+    .picker-item-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .picker-item-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .picker-item-pkg {
+      font-size: 11px;
+      color: var(--text-sec);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 1px;
+    }
+
+    .picker-checkbox {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.2s;
+    }
+
+    .picker-item.selected .picker-checkbox {
+      background: var(--mi-green);
+      border-color: var(--mi-green);
+    }
+
+    .picker-checkbox:after {
+      content: "✓";
+      color: #000000;
+      font-size: 13px;
+      font-weight: 800;
+      display: none;
+    }
+
+    .picker-item.selected .picker-checkbox:after {
+      display: block;
+    }
+
+    .sheet-footer {
+      padding: 10px 16px 20px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .btn-sheet-done {
+      width: 100%;
+      background: var(--mi-green);
+      color: #000000;
+      font-weight: 700;
+      font-size: 15px;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      border: none;
+      cursor: pointer;
     }
 
     /* Mode Banner */
@@ -678,7 +987,7 @@
       <div style="display: flex; justify-content: space-between; align-items: center;">
         <div class="setting-info">
           <div class="setting-title">Game Auto-Bypass</div>
-          <div class="setting-desc">Automatically switch to bypass when launching supported games</div>
+          <div class="setting-desc">Automatically switch to bypass when chosen games & apps are open</div>
         </div>
         <label class="mi-switch">
           <input type="checkbox" id="gameBypassSwitch" onchange="updateConfig('GAME_BYPASS_ENABLED', this.checked ? 1 : 0)">
@@ -686,8 +995,14 @@
         </label>
       </div>
       
-      <!-- Tags -->
-      <div class="tags-container" id="gamesTagContainer"></div>
+      <!-- Selected Apps List -->
+      <div class="app-list-section" id="selectedAppsContainer"></div>
+
+      <!-- App Picker Trigger Button -->
+      <button class="btn-open-picker" onclick="openAppPicker()">
+        <span>📱</span>
+        <span>Choose Apps (App Picker)</span>
+      </button>
     </div>
 
     <!-- Thermal Protection -->
@@ -734,6 +1049,42 @@
       </div>
     </div>
 
+  </div>
+
+  <!-- Miuix App Picker Modal Sheet -->
+  <div id="appPickerModal" class="modal-backdrop" onclick="closeAppPicker(event)">
+    <div class="picker-sheet" onclick="event.stopPropagation()">
+      <div class="sheet-handle-bar"></div>
+      
+      <div class="sheet-header">
+        <div class="sheet-title-wrap">
+          <h3>Select Apps for Auto-Bypass</h3>
+          <p>Bypass charging activates automatically when chosen apps are foreground</p>
+        </div>
+        <button class="btn-sheet-close" onclick="closeAppPicker()">&times;</button>
+      </div>
+
+      <div class="search-box-wrap">
+        <span class="search-icon-fixed">🔍</span>
+        <input type="text" id="appSearchInput" class="search-input" placeholder="Search installed apps..." oninput="onAppSearch(this.value)">
+      </div>
+
+      <div class="filter-tabs">
+        <button class="filter-tab active" id="tabAll" onclick="setAppFilter('all')">All Apps</button>
+        <button class="filter-tab" id="tabGames" onclick="setAppFilter('games')">🎮 Detected Games</button>
+        <button class="filter-tab" id="tabSelected" onclick="setAppFilter('selected')">✓ Selected (<span id="selectedCountBadge">0</span>)</button>
+      </div>
+
+      <div class="picker-list" id="pickerAppList">
+        <div style="text-align: center; padding: 30px; color: var(--text-sec); font-size: 13px;">
+          Scanning installed apps...
+        </div>
+      </div>
+
+      <div class="sheet-footer">
+        <button class="btn-sheet-done" onclick="closeAppPicker()">Done</button>
+      </div>
+    </div>
   </div>
 
   <div id="toast" class="toast">Action Applied</div>
@@ -987,27 +1338,318 @@
       document.getElementById('chargeSlider').value = state.config.charge_limit;
       document.getElementById('chargeLimitLabel').textContent = state.config.charge_limit + '%';
 
-      // 6. Games Tags
-      renderGameTags(state.config.games_list || "");
+      // 6. Games & Apps List
+      renderSelectedApps(state.config.games_list || "");
     }
 
-    function renderGameTags(gamesStr) {
-      const container = document.getElementById('gamesTagContainer');
+    const KNOWN_APP_NAMES = {
+      "com.mobile.legends": "Mobile Legends: Bang Bang",
+      "com.miHoYo.GenshinImpact": "Genshin Impact",
+      "com.miHoYo.hkrpg": "Honkai: Star Rail",
+      "com.HoYoverse.Nap": "Zenless Zone Zero",
+      "com.riotgames.league.wildrift": "Wild Rift",
+      "com.tencent.tmgp.pubgmhd": "PUBG Mobile",
+      "com.dts.freefireth": "Free Fire",
+      "com.kurogame.wutheringwaves.global": "Wuthering Waves",
+      "com.epicgames.portal": "Fortnite",
+      "com.activision.callofduty.shooter": "Call of Duty: Mobile",
+      "com.proximabeta.nikke": "GODDESS OF VICTORY: NIKKE",
+      "com.cramqin.hyperfps": "HyperFPS",
+      "com.sevtinge.hyperceiler": "HyperCeiler",
+      "com.agy": "Antigravity",
+      "com.openai.chatgpt": "ChatGPT",
+      "com.reddit.frontpage": "Reddit",
+      "com.facebook.katana": "Facebook",
+      "com.facebook.orca": "Messenger",
+      "com.globe.gcash.android": "GCash",
+      "ph.seabank.seabank": "SeaBank",
+      "com.bpi.ng.app": "BPI",
+      "com.unionbankph.online": "UnionBank",
+      "com.shopee.ph": "Shopee",
+      "com.ss.android.ugc.trill": "TikTok",
+      "com.google.android.youtube": "YouTube",
+      "com.android.chrome": "Chrome"
+    };
+
+    const SVG_GAMEPAD = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23FF6900'%3E%3Cpath d='M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-10 7H8v3H6v-3H3v-2h3V8h2v3h3v2zm4.5 2c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm3-3c-.83 0-1.5-.67-1.5-1.5S17.67 9 18.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z'/%3E%3C/svg%3E";
+    const SVG_APP = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%238E8E93'%3E%3Cpath d='M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z'/%3E%3C/svg%3E";
+
+    function formatAppName(pkg) {
+      if (KNOWN_APP_NAMES[pkg]) return KNOWN_APP_NAMES[pkg];
+      const parts = pkg.split('.');
+      let last = parts[parts.length - 1];
+      if (last.toLowerCase() === 'android' || last.toLowerCase() === 'app') {
+        last = parts[parts.length - 2] || last;
+      }
+      return last.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase()).trim();
+    }
+
+    function renderSelectedApps(gamesStr) {
+      const container = document.getElementById('selectedAppsContainer');
       container.innerHTML = '';
       const list = gamesStr.split(',').map(s => s.trim()).filter(Boolean);
-      list.forEach(game => {
-        const tag = document.createElement('div');
-        tag.className = 'game-tag';
-        const name = game.split('.').pop() || game;
-        tag.innerHTML = `<span>🎮 ${name}</span> <span class="game-tag-remove" onclick="removeGame('${game}')">&times;</span>`;
-        container.appendChild(tag);
+      
+      const badge = document.getElementById('selectedCountBadge');
+      if (badge) badge.textContent = list.length;
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div style="padding: 12px; text-align: center; color: var(--text-sec); font-size: 12px; background: var(--card-inner); border-radius: var(--radius-md);">
+            No apps selected. Tap below to choose games & apps for bypass.
+          </div>
+        `;
+        return;
+      }
+
+      list.forEach(pkg => {
+        const name = (appInfoMap[pkg] && appInfoMap[pkg].name) || formatAppName(pkg);
+        const isGame = detectedGamesSet.has(pkg) || /game|legends|impact|pubg|genshin|honkai/i.test(pkg);
+        
+        const card = document.createElement('div');
+        card.className = 'app-card';
+        card.innerHTML = `
+          <img class="app-card-icon" src="ksu://icon/${pkg}" onerror="this.onerror=null; this.src='${isGame ? SVG_GAMEPAD : SVG_APP}'">
+          <div class="app-card-info">
+            <div class="app-card-title">
+              ${name}
+              ${isGame ? '<span class="badge-game">Game</span>' : ''}
+            </div>
+            <div class="app-card-pkg">${pkg}</div>
+          </div>
+          <button class="btn-remove-app" onclick="removeGame('${pkg}')" title="Remove">&times;</button>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    // App Picker State
+    let installedApps = [];
+    let detectedGamesSet = new Set();
+    let appInfoMap = {};
+    let currentFilter = 'all';
+    let searchQuery = '';
+    let isScanningApps = false;
+
+    async function loadInstalledApps() {
+      if (isScanningApps) return;
+      isScanningApps = true;
+      const listEl = document.getElementById('pickerAppList');
+      listEl.innerHTML = '<div style="text-align: center; padding: 30px; color: var(--text-sec); font-size: 13px;">Scanning installed apps...</div>';
+
+      try {
+        // 1. Scan detected games
+        const gamesRes = await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass scan-games --json');
+        if (gamesRes && gamesRes.stdout) {
+          try {
+            const arr = JSON.parse(gamesRes.stdout);
+            if (Array.isArray(arr)) arr.forEach(g => detectedGamesSet.add(g));
+          } catch(e) {}
+        }
+
+        // 2. Scan installed user apps
+        let pkgs = [];
+        const bridge = getKsuBridge();
+        
+        // Try native KernelSU package manager bridge
+        if (bridge && bridge.pm && typeof bridge.pm.listPackages === 'function') {
+          try {
+            pkgs = JSON.parse(bridge.pm.listPackages('user'));
+          } catch(e) {}
+        } else if (bridge && typeof bridge.listPackages === 'function') {
+          try {
+            pkgs = JSON.parse(bridge.listPackages('user'));
+          } catch(e) {}
+        }
+
+        // Fallback to xm-bypass list-apps
+        if (!pkgs || pkgs.length === 0) {
+          const appsRes = await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass list-apps --json');
+          if (appsRes && appsRes.stdout) {
+            try {
+              pkgs = JSON.parse(appsRes.stdout);
+            } catch(e) {}
+          }
+        }
+
+        // Try getting app labels via bridge
+        let infoList = [];
+        if (bridge && bridge.pm && typeof bridge.pm.getPackagesInfo === 'function') {
+          try {
+            infoList = JSON.parse(bridge.pm.getPackagesInfo(JSON.stringify(pkgs)));
+          } catch(e) {}
+        } else if (bridge && typeof bridge.getPackagesInfo === 'function') {
+          try {
+            infoList = JSON.parse(bridge.getPackagesInfo(JSON.stringify(pkgs)));
+          } catch(e) {}
+        }
+
+        if (Array.isArray(infoList)) {
+          infoList.forEach(info => {
+            if (info && info.packageName && info.appLabel) {
+              appInfoMap[info.packageName] = {
+                name: info.appLabel,
+                isSystem: info.isSystem || false
+              };
+            }
+          });
+        }
+
+        // Build unified apps list
+        installedApps = (pkgs || []).map(pkg => {
+          const label = (appInfoMap[pkg] && appInfoMap[pkg].name) || formatAppName(pkg);
+          const isGame = detectedGamesSet.has(pkg) || /game|legends|impact|pubg|genshin|honkai/i.test(pkg);
+          return {
+            pkg: pkg,
+            name: label,
+            isGame: isGame
+          };
+        });
+
+        // Sort: Games first, then alphabetically by name
+        installedApps.sort((a, b) => {
+          if (a.isGame && !b.isGame) return -1;
+          if (!a.isGame && b.isGame) return 1;
+          return a.name.localeCompare(b.name);
+        });
+
+      } catch (err) {
+        console.error("Error loading apps:", err);
+      } finally {
+        isScanningApps = false;
+        renderPickerList();
+        if (state) renderSelectedApps(state.config.games_list || "");
+      }
+    }
+
+    function openAppPicker() {
+      const modal = document.getElementById('appPickerModal');
+      modal.classList.add('show');
+      document.getElementById('appSearchInput').value = '';
+      searchQuery = '';
+      currentFilter = 'all';
+      updateFilterTabs();
+
+      if (installedApps.length === 0) {
+        loadInstalledApps();
+      } else {
+        renderPickerList();
+      }
+    }
+
+    function closeAppPicker(e) {
+      if (e && e.target && e.target.classList && !e.target.classList.contains('modal-backdrop') && !e.target.classList.contains('btn-sheet-close') && !e.target.classList.contains('btn-sheet-done')) {
+        return;
+      }
+      document.getElementById('appPickerModal').classList.remove('show');
+    }
+
+    function onAppSearch(val) {
+      searchQuery = (val || '').trim().toLowerCase();
+      renderPickerList();
+    }
+
+    function setAppFilter(filter) {
+      currentFilter = filter;
+      updateFilterTabs();
+      renderPickerList();
+    }
+
+    function updateFilterTabs() {
+      document.getElementById('tabAll').className = 'filter-tab' + (currentFilter === 'all' ? ' active' : '');
+      document.getElementById('tabGames').className = 'filter-tab' + (currentFilter === 'games' ? ' active' : '');
+      document.getElementById('tabSelected').className = 'filter-tab' + (currentFilter === 'selected' ? ' active' : '');
+    }
+
+    function renderPickerList() {
+      const listEl = document.getElementById('pickerAppList');
+      const selectedList = new Set((state ? state.config.games_list || "" : "").split(',').map(s => s.trim()).filter(Boolean));
+
+      document.getElementById('selectedCountBadge').textContent = selectedList.size;
+
+      let filtered = installedApps.filter(app => {
+        // Search filter
+        if (searchQuery) {
+          const matchName = app.name.toLowerCase().includes(searchQuery);
+          const matchPkg = app.pkg.toLowerCase().includes(searchQuery);
+          if (!matchName && !matchPkg) return false;
+        }
+
+        // Tab filter
+        if (currentFilter === 'games') return app.isGame;
+        if (currentFilter === 'selected') return selectedList.has(app.pkg);
+        return true;
       });
 
-      const addBtn = document.createElement('div');
-      addBtn.className = 'add-tag-btn';
-      addBtn.textContent = '+ Add App';
-      addBtn.onclick = promptAddGame;
-      container.appendChild(addBtn);
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div style="text-align: center; padding: 40px 20px; color: var(--text-sec); font-size: 13px;">
+            ${searchQuery ? `No apps found matching "${searchQuery}"` : 'No apps available'}
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = '';
+      filtered.forEach(app => {
+        const isSelected = selectedList.has(app.pkg);
+        const item = document.createElement('div');
+        item.className = 'picker-item' + (isSelected ? ' selected' : '');
+        item.onclick = () => toggleAppSelection(app.pkg, app.name);
+
+        item.innerHTML = `
+          <img class="picker-item-icon" src="ksu://icon/${app.pkg}" onerror="this.onerror=null; this.src='${app.isGame ? SVG_GAMEPAD : SVG_APP}'">
+          <div class="picker-item-info">
+            <div class="picker-item-name">
+              ${app.name}
+              ${app.isGame ? '<span class="badge-game">Game</span>' : ''}
+            </div>
+            <div class="picker-item-pkg">${app.pkg}</div>
+          </div>
+          <div class="picker-checkbox"></div>
+        `;
+        listEl.appendChild(item);
+      });
+    }
+
+    async function toggleAppSelection(pkg, name) {
+      if (!state) return;
+      let list = (state.config.games_list || "").split(',').map(s => s.trim()).filter(Boolean);
+      const isSelected = list.includes(pkg);
+
+      if (isSelected) {
+        list = list.filter(p => p !== pkg);
+        showToast("Removed " + name);
+      } else {
+        list.push(pkg);
+        showToast("Added " + name);
+      }
+
+      const updatedStr = list.join(',');
+      state.config.games_list = updatedStr;
+
+      if (hasKsu()) {
+        await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass config GAME_LIST \'"' + updatedStr + '"\'');
+      }
+
+      renderPickerList();
+      renderSelectedApps(updatedStr);
+    }
+
+    async function removeGame(pkg) {
+      if (!state) return;
+      let list = (state.config.games_list || "").split(',').map(s => s.trim()).filter(Boolean);
+      list = list.filter(p => p !== pkg);
+      const updatedStr = list.join(',');
+      state.config.games_list = updatedStr;
+
+      if (hasKsu()) {
+        await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass config GAME_LIST \'"' + updatedStr + '"\'');
+      }
+
+      const name = (appInfoMap[pkg] && appInfoMap[pkg].name) || formatAppName(pkg);
+      showToast("Removed " + name);
+      renderSelectedApps(updatedStr);
+      renderPickerList();
     }
 
     async function toggleMainBypass() {
@@ -1054,34 +1696,6 @@
         await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass limit ' + val);
       } else {
         state.config.charge_limit = parseInt(val);
-      }
-    }
-
-    async function promptAddGame() {
-      const pkg = prompt("Enter package name to auto-bypass (e.g. com.mobile.legends):", state ? state.foreground_app : "");
-      if (pkg && pkg.trim()) {
-        if (hasKsu()) {
-          await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass game-add ' + pkg.trim());
-        } else {
-          state.config.games_list += ',' + pkg.trim();
-          renderState();
-        }
-        showToast("Game Added: " + pkg.trim());
-        setTimeout(fetchStatus, 600);
-      }
-    }
-
-    async function removeGame(pkg) {
-      if (confirm("Remove " + pkg + " from auto-bypass list?")) {
-        const cur = (state.config.games_list || "").split(',').map(s => s.trim()).filter(s => s && s !== pkg).join(',');
-        if (hasKsu()) {
-          await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass config GAME_LIST \'"' + cur + '"\'');
-        } else {
-          state.config.games_list = cur;
-          renderState();
-        }
-        showToast("Game Removed");
-        setTimeout(fetchStatus, 600);
       }
     }
 
