@@ -379,6 +379,29 @@ check_game() {
     echo "============================================="
 }
 
+list_apps() {
+    local json_mode="$1"
+    local pkgs=$(pm list packages -3 2>/dev/null | sed 's/^package://' | sort)
+    if [ "$json_mode" = "--json" ]; then
+        echo "["
+        local first=1
+        for p in $pkgs; do
+            [ -z "$p" ] && continue
+            if [ "$first" -eq 1 ]; then
+                echo "  \"$p\""
+                first=0
+            else
+                echo "  ,\"$p\""
+            fi
+        done
+        echo "]"
+    else
+        for p in $pkgs; do
+            echo "$p"
+        done
+    fi
+}
+
 show_help() {
     echo "Xiaomi Surge MCA Bypass Charging Tool"
     echo "Usage: xm-bypass <command> [arguments]"
@@ -387,12 +410,14 @@ show_help() {
     echo "  on, enable             Force activate bypass charging now"
     echo "  off, disable           Resume normal charging"
     echo "  status [--json]        Display live status (pass --json for WebUI)"
+    echo "  list-apps [--json]     List third-party installed apps"
     echo "  scan-games [--json]    Scan device for all installed games"
     echo "  check-game <pkg>       Analyze if an app is recognized as a game"
     echo "  screen-on <1|0>        Enable/disable screen-on only bypass"
     echo "  game-mode <1|0>        Enable/disable auto-bypass when gaming"
     echo "  games                  List configured custom game packages"
     echo "  game-add <pkg>         Add a custom game package name"
+    echo "  game-remove <pkg>      Remove a game package name"
     echo "  limit <percentage>     Set target battery % for auto-bypass (e.g. xm-bypass limit 80)"
     echo "  temp <celsius>         Set thermal cutoff in °C (e.g. xm-bypass temp 42)"
     echo "  daemon start|stop|restart|status"
@@ -421,6 +446,9 @@ case "$1" in
     "")
         show_status
         ;;
+    list-apps)
+        list_apps "$2"
+        ;;
     scan-games)
         scan_installed_games "$2"
         ;;
@@ -443,8 +471,32 @@ case "$1" in
             echo "[!] Usage: xm-bypass game-add <package.name>"
             exit 1
         fi
-        new_list="$GAME_LIST,$2"
+        pkg="$2"
+        case ",$GAME_LIST," in
+            *,"$pkg",*)
+                echo "[*] Package $pkg already present in game list."
+                ;;
+            *)
+                if [ -z "$GAME_LIST" ]; then
+                    new_list="$pkg"
+                else
+                    new_list="$GAME_LIST,$pkg"
+                fi
+                set_config_val "GAME_LIST" "\"$new_list\""
+                echo "[✓] Added $pkg to game list"
+                ;;
+        esac
+        ;;
+    game-remove)
+        load_config
+        if [ -z "$2" ]; then
+            echo "[!] Usage: xm-bypass game-remove <package.name>"
+            exit 1
+        fi
+        pkg="$2"
+        new_list=$(echo "$GAME_LIST" | tr ',' '\n' | grep -v "^$pkg$" | tr '\n' ',' | sed 's/,$//')
         set_config_val "GAME_LIST" "\"$new_list\""
+        echo "[✓] Removed $pkg from game list"
         ;;
     limit|set-limit)
         if [ -z "$2" ]; then
