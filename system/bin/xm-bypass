@@ -291,6 +291,94 @@ set_config_val() {
     echo "[✓] Config updated: ${key}=${val}"
 }
 
+scan_installed_games() {
+    local json_mode="$1"
+    local games=""
+    for p in $(pm list packages -3 2>/dev/null | cut -d: -f2); do
+        if cmd game list-modes "$p" >/dev/null 2>&1; then
+            if [ -z "$games" ]; then
+                games="$p"
+            else
+                games="$games,$p"
+            fi
+        fi
+    done
+
+    if [ "$json_mode" = "--json" ]; then
+        echo "["
+        local first=1
+        local old_ifs="$IFS"
+        IFS=","
+        for g in $games; do
+            [ -z "$g" ] && continue
+            if [ "$first" -eq 1 ]; then
+                echo "  \"$g\""
+                first=0
+            else
+                echo "  ,\"$g\""
+            fi
+        done
+        IFS="$old_ifs"
+        echo "]"
+    else
+        echo "============================================="
+        echo "  Installed Games Detected via Android/Xiaomi"
+        echo "============================================="
+        local count=0
+        local old_ifs="$IFS"
+        IFS=","
+        for g in $games; do
+            if [ -n "$g" ]; then
+                echo "  🎮 $g"
+                count=$((count + 1))
+            fi
+        done
+        IFS="$old_ifs"
+        if [ "$count" -eq 0 ]; then
+            echo "  (No third-party games found in GameManager)"
+        fi
+        echo "  Total: $count games detected"
+        echo "============================================="
+    fi
+}
+
+check_game() {
+    local pkg="$1"
+    if [ -z "$pkg" ]; then
+        echo "Usage: xm-bypass check-game <package.name>"
+        exit 1
+    fi
+    echo "============================================="
+    echo "  Analyzing Package: $pkg"
+    echo "============================================="
+    local is_gm=0
+    local is_miui=0
+    if cmd game list-modes "$pkg" >/dev/null 2>&1; then
+        echo "  [✓] Android GameManager:  IDENTIFIED AS GAME"
+        is_gm=1
+    else
+        echo "  [x] Android GameManager:  NOT A GAME"
+    fi
+    local miui_games=$(settings get system perf_proc_game_List 2>/dev/null)
+    case "$miui_games" in
+        *"$pkg"*)
+            echo "  [✓] Xiaomi Game Turbo:    REGISTERED"
+            is_miui=1
+            ;;
+        *)
+            echo "  [x] Xiaomi Game Turbo:    NOT IN LIST"
+            ;;
+    esac
+    echo "---------------------------------------------"
+    if [ "$is_gm" -eq 1 ] || [ "$is_miui" -eq 1 ]; then
+        echo "  RESULT: Will trigger bypass automatically!"
+    else
+        echo "  RESULT: Not automatically classified. Add via:"
+        echo "          xm-bypass game-add $pkg"
+    fi
+    echo "============================================="
+}
+
 show_help() {
     echo "Xiaomi Surge MCA Bypass Charging Tool"
     echo "Usage: xm-bypass <command> [arguments]"
@@ -299,10 +387,12 @@ show_help() {
     echo "  on, enable             Force activate bypass charging now"
     echo "  off, disable           Resume normal charging"
     echo "  status [--json]        Display live status (pass --json for WebUI)"
+    echo "  scan-games [--json]    Scan device for all installed games"
+    echo "  check-game <pkg>       Analyze if an app is recognized as a game"
     echo "  screen-on <1|0>        Enable/disable screen-on only bypass"
     echo "  game-mode <1|0>        Enable/disable auto-bypass when gaming"
-    echo "  games                  List configured game packages"
-    echo "  game-add <pkg>         Add a game package name"
+    echo "  games                  List configured custom game packages"
+    echo "  game-add <pkg>         Add a custom game package name"
     echo "  limit <percentage>     Set target battery % for auto-bypass (e.g. xm-bypass limit 80)"
     echo "  temp <celsius>         Set thermal cutoff in °C (e.g. xm-bypass temp 42)"
     echo "  daemon start|stop|restart|status"
@@ -330,6 +420,12 @@ case "$1" in
         ;;
     "")
         show_status
+        ;;
+    scan-games)
+        scan_installed_games "$2"
+        ;;
+    check-game)
+        check_game "$2"
         ;;
     screen-on)
         set_config_val "ONLY_SCREEN_ON" "$2"

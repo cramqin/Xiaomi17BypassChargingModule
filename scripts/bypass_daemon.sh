@@ -60,7 +60,8 @@ get_focused_pkg() {
 is_game_active() {
     local cur_pkg="$1"
     [ -z "$cur_pkg" ] && return 1
-    
+
+    # 1. Check custom user whitelist first
     local old_ifs="$IFS"
     IFS=","
     for game in $GAME_LIST; do
@@ -71,6 +72,20 @@ is_game_active() {
         fi
     done
     IFS="$old_ifs"
+
+    # 2. Automatic Android GameManager analysis (zero configuration needed)
+    if cmd game list-modes "$cur_pkg" >/dev/null 2>&1; then
+        return 0
+    fi
+
+    # 3. Automatic Xiaomi HyperOS Game Turbo list check
+    local miui_games=$(settings get system perf_proc_game_List 2>/dev/null)
+    case "$miui_games" in
+        *"$cur_pkg"*)
+            return 0
+            ;;
+    esac
+
     return 1
 }
 
