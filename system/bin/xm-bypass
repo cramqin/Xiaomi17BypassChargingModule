@@ -61,6 +61,8 @@ check_mca() {
 enable_bypass() {
     check_root
     check_mca
+    mkdir -p /data/adb/xm_bypass
+    echo "force_on" > /data/adb/xm_bypass/manual_override
     echo "bypass all 0" > "$MCA_NODE"
     echo "test all 0" > "$MCA_NODE"
     echo "[✓] Bypass Charging ACTIVATED."
@@ -74,6 +76,8 @@ enable_bypass() {
 disable_bypass() {
     check_root
     check_mca
+    mkdir -p /data/adb/xm_bypass
+    echo "force_off" > /data/adb/xm_bypass/manual_override
     echo "bypass all 1" > "$MCA_NODE"
     echo "test all 1" > "$MCA_NODE"
     echo "[✓] Bypass Charging DEACTIVATED (Normal charging restored)."
@@ -124,8 +128,17 @@ output_json_status() {
             ;;
     esac
 
+    local dev_market=$(getprop ro.product.marketname 2>/dev/null)
+    [ -z "$dev_market" ] && dev_market=$(getprop ro.product.model 2>/dev/null || echo "Xiaomi Device")
+    local soc_model=$(getprop ro.soc.model 2>/dev/null)
+    [ -z "$soc_model" ] && soc_model=$(getprop ro.board.platform 2>/dev/null || echo "Snapdragon")
+
     cat <<EOF
 {
+  "device": {
+    "model": "$dev_market",
+    "soc": "$soc_model"
+  },
   "battery": {
     "capacity": $cap,
     "status": "$bstatus",
@@ -420,9 +433,10 @@ show_help() {
     echo "  game-remove <pkg>      Remove a game package name"
     echo "  limit <percentage>     Set target battery % for auto-bypass (e.g. xm-bypass limit 80)"
     echo "  temp <celsius>         Set thermal cutoff in °C (e.g. xm-bypass temp 42)"
+    echo "  config <key> <val>     Update a configuration key value"
     echo "  daemon start|stop|restart|status"
     echo "  log                    Print recent background daemon logs"
-    echo "  web [port]             Start embedded Miuix WebUI server (default: 8088)"
+    echo "  web [port]             Start embedded WebUI dashboard server (default: 8088)"
     echo "  help                   Show this help menu"
 }
 
@@ -445,6 +459,15 @@ case "$1" in
         ;;
     "")
         show_status
+        ;;
+    config)
+        if [ -z "$2" ]; then
+            echo "[!] Usage: xm-bypass config <KEY> <VAL>"
+            exit 1
+        fi
+        set_config_val "$2" "$3"
+        # If user updates automation configs, clear manual override
+        rm -f /data/adb/xm_bypass/manual_override 2>/dev/null
         ;;
     list-apps)
         list_apps "$2"
@@ -531,7 +554,7 @@ case "$1" in
         if [ ! -d "$WEBROOT" ]; then
             WEBROOT="/data/adb/modules/xiaomi_mca_bypass/webroot"
         fi
-        echo "[✓] Starting Miuix WebUI at http://localhost:${PORT}"
+        echo "[✓] Starting WebUI at http://localhost:${PORT}"
         cd "$WEBROOT" && python -m http.server "$PORT"
         ;;
     help|--help|-h)

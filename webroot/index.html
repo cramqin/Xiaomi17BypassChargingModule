@@ -225,7 +225,7 @@
       margin-top: 6px;
     }
 
-    /* Miuix Device Info Table */
+    /* Device Info Table */
     .info-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -309,7 +309,7 @@
       50% { opacity: 1; transform: scale(1.05); }
     }
 
-    /* Miuix Switch */
+    /* Toggle Switch */
     .mi-switch {
       position: relative;
       display: inline-block;
@@ -424,7 +424,7 @@
       cursor: pointer;
     }
 
-    /* Game & App List (Miuix Clean Card List) */
+    /* Game & App List Cards */
     .app-list-section {
       margin-top: 10px;
       display: flex;
@@ -502,12 +502,12 @@
     }
 
     .btn-open-picker {
-      background: linear-gradient(135deg, rgba(255, 105, 0, 0.18), rgba(255, 105, 0, 0.06));
-      border: 1px solid rgba(255, 105, 0, 0.35);
-      color: var(--mi-orange);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
       font-size: 13px;
       font-weight: 600;
-      padding: 11px 16px;
+      padding: 12px 16px;
       border-radius: var(--radius-md);
       display: flex;
       align-items: center;
@@ -516,10 +516,11 @@
       cursor: pointer;
       margin-top: 10px;
       width: 100%;
-      transition: transform 0.1s;
+      transition: background 0.15s, transform 0.1s;
     }
 
     .btn-open-picker:active {
+      background: rgba(255, 255, 255, 0.16);
       transform: scale(0.98);
     }
 
@@ -833,7 +834,7 @@
       <p id="mainToggleSubtitle">Direct USB pass-through, zero battery heat</p>
     </div>
     <label class="mi-switch" onclick="event.stopPropagation()">
-      <input type="checkbox" id="mainBypassSwitch" onchange="toggleMainBypass()">
+      <input type="checkbox" id="mainBypassSwitch" onchange="toggleMainBypass(this.checked)">
       <span class="slider"></span>
     </label>
   </div>
@@ -904,15 +905,15 @@
     </div>
   </div>
 
-  <!-- Miuix Device & Battery Info Card -->
+  <!-- Device & Battery Info Card -->
   <div class="card">
     <div class="card-title">Device & Battery Specifications</div>
     <div class="info-grid">
       <!-- Device & Chipset -->
       <div class="info-cell">
         <div class="info-cell-label">📱 Device</div>
-        <div class="info-cell-value">Xiaomi 17</div>
-        <div class="info-cell-sub">Snapdragon 8 Elite</div>
+        <div id="deviceModelVal" class="info-cell-value">--</div>
+        <div id="deviceSocVal" class="info-cell-sub">--</div>
       </div>
 
       <!-- Power Subsystem -->
@@ -1051,7 +1052,7 @@
 
   </div>
 
-  <!-- Miuix App Picker Modal Sheet -->
+  <!-- App Picker Modal Sheet -->
   <div id="appPickerModal" class="modal-backdrop" onclick="closeAppPicker(event)">
     <div class="picker-sheet" onclick="event.stopPropagation()">
       <div class="sheet-handle-bar"></div>
@@ -1297,6 +1298,11 @@
       document.getElementById('gaugeVoltProg').style.strokeDashoffset = voltOffset;
 
       // 4. Device Specs Card
+      if (state.device) {
+        document.getElementById('deviceModelVal').textContent = state.device.model || "Xiaomi Device";
+        document.getElementById('deviceSocVal').textContent = state.device.soc ? ("Platform: " + state.device.soc) : "Snapdragon";
+      }
+
       if (isBypass && isUsbOn) {
         document.getElementById('infoChargeRate').textContent = "0.0 W (Pass-through)";
         document.getElementById('infoChargeRateSub').textContent = "0 mA battery current · 0 heat";
@@ -1649,19 +1655,28 @@
       renderPickerList();
     }
 
-    async function toggleMainBypass() {
-      const next = !document.getElementById('mainBypassSwitch').checked;
+    async function toggleMainBypass(forcedNext) {
+      const isCurrentlyActive = state ? state.bypass.active : false;
+      const next = (typeof forcedNext === 'boolean') ? forcedNext : !isCurrentlyActive;
+
+      document.getElementById('mainBypassSwitch').checked = next;
+      document.getElementById('mainToggleTitle').textContent = next ? "Bypass Active" : "Bypass Inactive";
+      document.getElementById('mainToggleSubtitle').textContent = next 
+        ? "Power drawn 100% from USB cable (Manual ON)" 
+        : "Fast charging normally (Manual OFF)";
+
       if (hasKsu()) {
         const cmd = next ? 'sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass on' : 'sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass off';
         await runCommand(cmd);
       } else {
-        // Simulated local toggle
-        state.bypass.active = next;
-        state.battery.current_ma = next ? 0 : -2867;
-        renderState();
+        if (state) {
+          state.bypass.active = next;
+          state.battery.current_ma = next ? 0 : -2867;
+          renderState();
+        }
       }
       showToast(next ? "Bypass Activated (0.0 W)" : "Fast Charging Resumed");
-      setTimeout(fetchStatus, 800);
+      setTimeout(fetchStatus, 600);
     }
 
     async function updateConfig(key, val) {

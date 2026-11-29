@@ -62,7 +62,7 @@ Tested and verified live on **Xiaomi 17** connected to a high-wattage smart char
 ## 🚀 Features
 
 - **True Hardware Pass-Through:** Eliminates battery heat and degradation during gaming or heavy workloads by drawing power directly from USB.
-- **🎨 Native Miuix WebUI:** Includes an authentic HyperOS / MIUI styled WebUI integrated into KernelSU and APatch module view (and accessible in any browser via `su -c xm-bypass web`).
+- **🎨 Integrated WebUI Dashboard:** Responsive dark dashboard integrated into KernelSU and APatch module view (and accessible in any browser via `su -c xm-bypass web`).
 - **🧊 Zero-Wakelock Smart Automation (`bypass_daemon.sh`):**
   - **Only When Screen Is On:** When you lock your phone or turn off the screen, bypass is automatically disengaged so your device charges at full fast-charging speed while idle!
   - **Auto Game Detection:** Automatically detects foreground games (e.g. Genshin Impact, MLBB, PUBG, etc.) and engages bypass immediately.
