@@ -1361,16 +1361,22 @@
       document.getElementById('tempTriggerSwitch').checked = state.config.temp_trigger_enabled === 1;
       const cutoffC = Math.round((state.config.temp_limit || 420) / 10);
       const resumeC = Math.round((state.config.temp_resume || 380) / 10);
-      document.getElementById('tempSlider').value = cutoffC;
-      document.getElementById('tempLimitLabel').textContent = cutoffC + '°C';
-      document.getElementById('tempResumeSlider').value = resumeC;
-      document.getElementById('tempResumeLabel').textContent = resumeC + '°C';
+      if (document.activeElement !== document.getElementById('tempSlider')) {
+        document.getElementById('tempSlider').value = cutoffC;
+        document.getElementById('tempLimitLabel').textContent = cutoffC + '°C';
+      }
+      if (document.activeElement !== document.getElementById('tempResumeSlider')) {
+        document.getElementById('tempResumeSlider').value = resumeC;
+        document.getElementById('tempResumeLabel').textContent = resumeC + '°C';
+      }
 
       // Battery Pass-Through Target
       document.getElementById('batteryTargetSwitch').checked = state.config.battery_bypass_enabled === 1;
       const targetLvl = state.config.battery_bypass_level || 80;
-      document.getElementById('batteryTargetSlider').value = targetLvl;
-      document.getElementById('batteryTargetLabel').textContent = targetLvl + '%';
+      if (document.activeElement !== document.getElementById('batteryTargetSlider')) {
+        document.getElementById('batteryTargetSlider').value = targetLvl;
+        document.getElementById('batteryTargetLabel').textContent = targetLvl + '%';
+      }
 
       // 6. Games & Apps List
       renderSelectedApps(state.config.games_list || "");

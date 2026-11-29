@@ -115,7 +115,7 @@ while true; do
     fi
 
     if [ "$AUTO_BYPASS_ENABLED" != "1" ]; then
-        sleep "$CHECK_INTERVAL_DISCHARGING"
+        sleep "$CHECK_INTERVAL_DISCHARGING" & wait $! 2>/dev/null
         continue
     fi
 
