@@ -1036,6 +1036,28 @@
       </div>
     </div>
 
+    <!-- Battery Level Pass-Through Target -->
+    <div class="setting-row" style="flex-direction: column; align-items: stretch; border-bottom: none;">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div class="setting-info">
+          <div class="setting-title">Battery Level Pass-Through</div>
+          <div class="setting-desc">Switch to pass-through when charged (works with screen off)</div>
+        </div>
+        <label class="mi-switch">
+          <input type="checkbox" id="batteryTargetSwitch" onchange="updateConfig('BATTERY_BYPASS_ENABLED', this.checked ? 1 : 0)">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="slider-container">
+        <div class="slider-header">
+          <span>Target Battery Level</span>
+          <span id="batteryTargetLabel" class="slider-val">80%</span>
+        </div>
+        <input type="range" id="batteryTargetSlider" min="60" max="95" step="5" value="80" oninput="onBatteryTargetSlider(this.value)">
+      </div>
+    </div>
+
   </div>
 
   <!-- App Picker Modal Sheet -->
@@ -1201,7 +1223,9 @@
                 games_list: "com.mobile.legends,com.miHoYo.GenshinImpact,com.tencent.tmgp.pubgmhd",
                 temp_trigger_enabled: 1,
                 temp_limit: 420,
-                temp_resume: 380
+                temp_resume: 380,
+                battery_bypass_enabled: 0,
+                battery_bypass_level: 80
               }
             };
           } else {
@@ -1329,6 +1353,12 @@
       document.getElementById('tempLimitLabel').textContent = cutoffC + '°C';
       document.getElementById('tempResumeSlider').value = resumeC;
       document.getElementById('tempResumeLabel').textContent = resumeC + '°C';
+
+      // Battery Pass-Through Target
+      document.getElementById('batteryTargetSwitch').checked = state.config.battery_bypass_enabled === 1;
+      const targetLvl = state.config.battery_bypass_level || 80;
+      document.getElementById('batteryTargetSlider').value = targetLvl;
+      document.getElementById('batteryTargetLabel').textContent = targetLvl + '%';
 
       // 6. Games & Apps List
       renderSelectedApps(state.config.games_list || "");
@@ -1672,6 +1702,7 @@
         if (key === 'ONLY_SCREEN_ON') state.config.only_screen_on = val;
         if (key === 'GAME_BYPASS_ENABLED') state.config.game_bypass = val;
         if (key === 'TEMP_TRIGGER_ENABLED') state.config.temp_trigger_enabled = val;
+        if (key === 'BATTERY_BYPASS_ENABLED') state.config.battery_bypass_enabled = val;
         renderState();
       }
       showToast("Config Updated");
@@ -1709,6 +1740,15 @@
         await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass temp ' + currentLimit + ' ' + val);
       } else {
         state.config.temp_resume = val * 10;
+      }
+    }
+
+    async function onBatteryTargetSlider(val) {
+      document.getElementById('batteryTargetLabel').textContent = val + '%';
+      if (hasKsu()) {
+        await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass config BATTERY_BYPASS_LEVEL ' + val);
+      } else {
+        state.config.battery_bypass_level = parseInt(val);
       }
     }
 

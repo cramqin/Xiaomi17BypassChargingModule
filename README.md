@@ -88,9 +88,10 @@ Tested and verified live on **Xiaomi 17** connected to a high-wattage smart char
   - **Only When Screen Is On:** When you lock your phone or turn off the screen, bypass is automatically disengaged so your device charges at full fast-charging speed while idle!
   - **Auto Game Detection:** Automatically detects foreground games (e.g. Genshin Impact, MLBB, PUBG, etc.) and engages bypass immediately.
   - **Thermal Cutoff & Cooldown Recovery:** Automatically triggers bypass if battery temp hits your cutoff (e.g. `42°C`), and resumes charging once cooled down to recovery threshold (e.g. `38°C`).
+  - **Battery Level Pass-Through:** Automatically locks into pass-through mode when battery hits your target (e.g. `80%`). Operates even with screen OFF to protect battery health and prevent overnight degradation!
   - **Plug/Unplug Watchdog:** Automatically releases bypass votes when USB is unplugged.
 - **Root Manager Compatibility:** Works seamlessly on **KernelSU**, **Magisk**, and **APatch**.
-- **CLI Utility (`xm-bypass`):** Control via terminal (`xm-bypass on|off|status|temp|web`).
+- **CLI Utility (`xm-bypass`):** Control via terminal (`xm-bypass on|off|status|target|temp|web`).
 - **Zero-Install Standalone Option:** Includes `scripts/standalone_bypass.sh` for direct execution via ADB/Shizuku/Termux without flashing.
 
 ---
@@ -130,6 +131,9 @@ su -c xm-bypass off
 # Set thermal protection cutoff (42°C) and cooldown recovery (38°C):
 su -c xm-bypass temp 42 38
 
+# Set battery percentage pass-through target (e.g. 80%, works with screen off):
+su -c xm-bypass target 80
+
 # Background daemon management:
 su -c xm-bypass daemon status
 su -c xm-bypass daemon restart
@@ -154,6 +158,7 @@ su -c xm-bypass log
 ---------------------------------------------
   Daemon Status:      RUNNING (PID 2410)
   Thermal Limit:      42.0°C (Resume at 38.0°C)
+  Battery Target:     80% (Pass-through active)
 =============================================
 ```
 
@@ -172,6 +177,10 @@ TEMP_LIMIT=420
 
 # Thermal recovery threshold to resume charging (380 = 38.0°C)
 TEMP_RESUME=380
+
+# 1 = Battery level pass-through enabled (works even with screen OFF)
+BATTERY_BYPASS_ENABLED=1
+BATTERY_BYPASS_LEVEL=80
 
 # Check intervals in seconds
 CHECK_INTERVAL_CHARGING=3

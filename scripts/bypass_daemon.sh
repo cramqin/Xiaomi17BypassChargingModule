@@ -97,6 +97,8 @@ while true; do
     TEMP_TRIGGER_ENABLED=1
     TEMP_LIMIT=420
     TEMP_RESUME=380
+    BATTERY_BYPASS_ENABLED=0
+    BATTERY_BYPASS_LEVEL=80
     CHECK_INTERVAL_CHARGING=3
     CHECK_INTERVAL_DISCHARGING=30
 
@@ -128,8 +130,22 @@ while true; do
         continue
     fi
 
+    CAP=$(cat "$BATTERY_CAPACITY" 2>/dev/null || echo 0)
+    TEMP=$(cat "$BATTERY_TEMP" 2>/dev/null || echo 0)
+
+    # 1.8 Battery Pass-Through Target (protects battery health even when Screen is OFF)
+    IS_BATTERY_TARGET_ACTIVE=0
+    if [ "$BATTERY_BYPASS_ENABLED" = "1" ]; then
+        if [ "$CAP" -ge "$BATTERY_BYPASS_LEVEL" ]; then
+            IS_BATTERY_TARGET_ACTIVE=1
+        elif [ "$CURRENT_BYPASS_STATE" -eq 1 ] && [ "$CAP" -ge "$(( BATTERY_BYPASS_LEVEL - 2 ))" ]; then
+            IS_BATTERY_TARGET_ACTIVE=1
+        fi
+    fi
+
     # 2. Screen state check (when ONLY_SCREEN_ON is enabled)
-    if [ "$ONLY_SCREEN_ON" = "1" ]; then
+    # If battery pass-through target is reached, bypass stays active even with screen OFF!
+    if [ "$ONLY_SCREEN_ON" = "1" ] && [ "$IS_BATTERY_TARGET_ACTIVE" -eq 0 ]; then
         if ! is_screen_on; then
             # Screen is OFF: allow full charging while phone is asleep/locked
             if [ "$CURRENT_BYPASS_STATE" != "0" ]; then
@@ -158,32 +174,25 @@ while true; do
         continue
     fi
 
-    if [ "$MANUAL_OVERRIDE" = "force_off" ]; then
-        if [ "$CURRENT_BYPASS_STATE" != "0" ]; then
-            echo "$(date '+%Y-%m-%d %H:%M:%S') [DAEMON] Manual override active: Holding normal charging."
-            echo "bypass all 1" > "$MCA_NODE" 2>/dev/null
-            echo "test all 1" > "$MCA_NODE" 2>/dev/null
-            CURRENT_BYPASS_STATE=0
-            LAST_REASON="Manual Override OFF"
-        fi
-        sleep "$CHECK_INTERVAL_CHARGING"
-        continue
-    fi
 
-    CAP=$(cat "$BATTERY_CAPACITY" 2>/dev/null || echo 0)
-    TEMP=$(cat "$BATTERY_TEMP" 2>/dev/null || echo 0)
     FOCUSED_PKG=$(get_focused_pkg)
 
     SHOULD_BYPASS=0
     REASON=""
 
-    # 3. Check Game Detection
-    if [ "$GAME_BYPASS_ENABLED" = "1" ] && is_game_active "$FOCUSED_PKG"; then
+    # 4. Check Battery Pass-Through Target (highest priority automation)
+    if [ "$IS_BATTERY_TARGET_ACTIVE" -eq 1 ]; then
+        SHOULD_BYPASS=1
+        REASON="Battery target reached (${CAP}% >= ${BATTERY_BYPASS_LEVEL}%)"
+    fi
+
+    # 5. Check Game Detection
+    if [ "$SHOULD_BYPASS" -eq 0 ] && [ "$GAME_BYPASS_ENABLED" = "1" ] && is_game_active "$FOCUSED_PKG"; then
         SHOULD_BYPASS=1
         REASON="Gaming detected (Active: $FOCUSED_PKG)"
     fi
 
-    # 4. Check Thermal Trigger
+    # 6. Check Thermal Trigger
     if [ "$SHOULD_BYPASS" -eq 0 ] && [ "$TEMP_TRIGGER_ENABLED" = "1" ]; then
         if [ "$TEMP" -ge "$TEMP_LIMIT" ]; then
             SHOULD_BYPASS=1
@@ -191,7 +200,7 @@ while true; do
         fi
     fi
 
-    # 5. Apply Decision
+    # 7. Apply Decision
     if [ "$SHOULD_BYPASS" -eq 1 ]; then
         if [ "$CURRENT_BYPASS_STATE" != "1" ] || [ "$LAST_REASON" != "$REASON" ]; then
             echo "$(date '+%Y-%m-%d %H:%M:%S') [DAEMON] Activating bypass: $REASON"
@@ -206,6 +215,11 @@ while true; do
 
         # If temperature is still above cooldown recovery threshold, stay in bypass
         if [ "$TEMP_TRIGGER_ENABLED" = "1" ] && [ "$TEMP" -gt "$TEMP_RESUME" ] && [ "$CURRENT_BYPASS_STATE" -eq 1 ]; then
+            CAN_RESUME=0
+        fi
+
+        # If battery target is still within hysteresis window, stay in bypass
+        if [ "$BATTERY_BYPASS_ENABLED" = "1" ] && [ "$CAP" -ge "$(( BATTERY_BYPASS_LEVEL - 2 ))" ] && [ "$CURRENT_BYPASS_STATE" -eq 1 ]; then
             CAN_RESUME=0
         fi
 
