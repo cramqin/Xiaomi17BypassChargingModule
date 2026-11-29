@@ -5,7 +5,6 @@
 # - Thermal cutoff and cooldown recovery
 # - Automatic foreground game detection
 # - Screen-on only bypass (resumes fast charging when phone is locked)
-# - Configurable battery percentage limits
 # Author: cramqin
 #
 
@@ -95,9 +94,6 @@ while true; do
     ONLY_SCREEN_ON=1
     GAME_BYPASS_ENABLED=1
     GAME_LIST="com.miHoYo.GenshinImpact,com.miHoYo.hkrpg,com.HoYoverse.Nap,com.mobile.legends,com.dts.freefireth,com.tencent.tmgp.pubgmhd,com.riotgames.league.wildrift,com.kurogame.wutheringwaves.global"
-    CHARGE_LIMIT_ENABLED=1
-    CHARGE_LIMIT=80
-    RESUME_LIMIT=75
     TEMP_TRIGGER_ENABLED=1
     TEMP_LIMIT=420
     TEMP_RESUME=380
@@ -195,15 +191,7 @@ while true; do
         fi
     fi
 
-    # 5. Check Battery Percentage Limit
-    if [ "$SHOULD_BYPASS" -eq 0 ] && [ "$CHARGE_LIMIT_ENABLED" = "1" ]; then
-        if [ "$CAP" -ge "$CHARGE_LIMIT" ]; then
-            SHOULD_BYPASS=1
-            REASON="Battery limit reached (${CAP}% >= ${CHARGE_LIMIT}%)"
-        fi
-    fi
-
-    # 6. Apply Decision
+    # 5. Apply Decision
     if [ "$SHOULD_BYPASS" -eq 1 ]; then
         if [ "$CURRENT_BYPASS_STATE" != "1" ] || [ "$LAST_REASON" != "$REASON" ]; then
             echo "$(date '+%Y-%m-%d %H:%M:%S') [DAEMON] Activating bypass: $REASON"
@@ -216,13 +204,8 @@ while true; do
         # Conditions for resuming normal charging
         CAN_RESUME=1
 
-        # If temperature is still above recovery threshold, stay in bypass
+        # If temperature is still above cooldown recovery threshold, stay in bypass
         if [ "$TEMP_TRIGGER_ENABLED" = "1" ] && [ "$TEMP" -gt "$TEMP_RESUME" ] && [ "$CURRENT_BYPASS_STATE" -eq 1 ]; then
-            CAN_RESUME=0
-        fi
-
-        # If capacity is still between resume_limit and charge_limit while bypass was active, stay in bypass
-        if [ "$CHARGE_LIMIT_ENABLED" = "1" ] && [ "$CAP" -gt "$RESUME_LIMIT" ] && [ "$CURRENT_BYPASS_STATE" -eq 1 ]; then
             CAN_RESUME=0
         fi
 

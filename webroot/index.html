@@ -1024,29 +1024,15 @@
           <span>Cutoff Temperature</span>
           <span id="tempLimitLabel" class="slider-val">42°C</span>
         </div>
-        <input type="range" id="tempSlider" min="38" max="46" step="1" value="42" oninput="onTempSlider(this.value)">
-      </div>
-    </div>
-
-    <!-- Battery Level Cap -->
-    <div class="setting-row" style="flex-direction: column; align-items: stretch;">
-      <div style="display: flex; justify-content: space-between; align-items: center;">
-        <div class="setting-info">
-          <div class="setting-title">Battery Level Cap</div>
-          <div class="setting-desc">Stop charging and hold charge at target percentage</div>
-        </div>
-        <label class="mi-switch">
-          <input type="checkbox" id="chargeLimitSwitch" onchange="updateConfig('CHARGE_LIMIT_ENABLED', this.checked ? 1 : 0)">
-          <span class="slider"></span>
-        </label>
+        <input type="range" id="tempSlider" min="38" max="48" step="1" value="42" oninput="onTempLimitSlider(this.value)">
       </div>
 
-      <div class="slider-container">
+      <div class="slider-container" style="margin-top: 14px;">
         <div class="slider-header">
-          <span>Target Battery Level</span>
-          <span id="chargeLimitLabel" class="slider-val">80%</span>
+          <span>Cooldown Recovery Temperature</span>
+          <span id="tempResumeLabel" class="slider-val">38°C</span>
         </div>
-        <input type="range" id="chargeSlider" min="60" max="95" step="5" value="80" oninput="onChargeSlider(this.value)">
+        <input type="range" id="tempResumeSlider" min="30" max="44" step="1" value="38" oninput="onTempResumeSlider(this.value)">
       </div>
     </div>
 
@@ -1215,8 +1201,7 @@
                 games_list: "com.mobile.legends,com.miHoYo.GenshinImpact,com.tencent.tmgp.pubgmhd",
                 temp_trigger_enabled: 1,
                 temp_limit: 420,
-                charge_limit_enabled: 1,
-                charge_limit: 80
+                temp_resume: 380
               }
             };
           } else {
@@ -1338,11 +1323,12 @@
       document.getElementById('screenOnSwitch').checked = state.config.only_screen_on === 1;
       document.getElementById('gameBypassSwitch').checked = state.config.game_bypass === 1;
       document.getElementById('tempTriggerSwitch').checked = state.config.temp_trigger_enabled === 1;
-      document.getElementById('tempSlider').value = Math.round(state.config.temp_limit / 10);
-      document.getElementById('tempLimitLabel').textContent = Math.round(state.config.temp_limit / 10) + '°C';
-      document.getElementById('chargeLimitSwitch').checked = state.config.charge_limit_enabled === 1;
-      document.getElementById('chargeSlider').value = state.config.charge_limit;
-      document.getElementById('chargeLimitLabel').textContent = state.config.charge_limit + '%';
+      const cutoffC = Math.round((state.config.temp_limit || 420) / 10);
+      const resumeC = Math.round((state.config.temp_resume || 380) / 10);
+      document.getElementById('tempSlider').value = cutoffC;
+      document.getElementById('tempLimitLabel').textContent = cutoffC + '°C';
+      document.getElementById('tempResumeSlider').value = resumeC;
+      document.getElementById('tempResumeLabel').textContent = resumeC + '°C';
 
       // 6. Games & Apps List
       renderSelectedApps(state.config.games_list || "");
@@ -1686,28 +1672,43 @@
         if (key === 'ONLY_SCREEN_ON') state.config.only_screen_on = val;
         if (key === 'GAME_BYPASS_ENABLED') state.config.game_bypass = val;
         if (key === 'TEMP_TRIGGER_ENABLED') state.config.temp_trigger_enabled = val;
-        if (key === 'CHARGE_LIMIT_ENABLED') state.config.charge_limit_enabled = val;
         renderState();
       }
       showToast("Config Updated");
       setTimeout(fetchStatus, 500);
     }
 
-    async function onTempSlider(val) {
+    async function onTempLimitSlider(val) {
+      val = parseInt(val);
+      const resumeSlider = document.getElementById('tempResumeSlider');
+      let currentResume = parseInt(resumeSlider.value);
+      if (val <= currentResume + 1) {
+        currentResume = Math.max(30, val - 2);
+        resumeSlider.value = currentResume;
+        document.getElementById('tempResumeLabel').textContent = currentResume + '°C';
+      }
       document.getElementById('tempLimitLabel').textContent = val + '°C';
       if (hasKsu()) {
-        await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass temp ' + val);
+        await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass temp ' + val + ' ' + currentResume);
       } else {
         state.config.temp_limit = val * 10;
+        state.config.temp_resume = currentResume * 10;
       }
     }
 
-    async function onChargeSlider(val) {
-      document.getElementById('chargeLimitLabel').textContent = val + '%';
+    async function onTempResumeSlider(val) {
+      val = parseInt(val);
+      const limitSlider = document.getElementById('tempSlider');
+      let currentLimit = parseInt(limitSlider.value);
+      if (val >= currentLimit - 1) {
+        val = currentLimit - 2;
+        document.getElementById('tempResumeSlider').value = val;
+      }
+      document.getElementById('tempResumeLabel').textContent = val + '°C';
       if (hasKsu()) {
-        await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass limit ' + val);
+        await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass temp ' + currentLimit + ' ' + val);
       } else {
-        state.config.charge_limit = parseInt(val);
+        state.config.temp_resume = val * 10;
       }
     }
 

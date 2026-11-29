@@ -66,11 +66,10 @@ Tested and verified live on **Xiaomi 17** connected to a high-wattage smart char
 - **🧊 Zero-Wakelock Smart Automation (`bypass_daemon.sh`):**
   - **Only When Screen Is On:** When you lock your phone or turn off the screen, bypass is automatically disengaged so your device charges at full fast-charging speed while idle!
   - **Auto Game Detection:** Automatically detects foreground games (e.g. Genshin Impact, MLBB, PUBG, etc.) and engages bypass immediately.
-  - **Thermal Cutoff & Cooldown Recovery:** Automatically triggers bypass if battery temp hits your cutoff (e.g. `42°C`), and resumes charging once cooled (e.g. `38°C`).
-  - **Battery Level Cap:** Automatically holds charge at target percentage (e.g. `80%`).
+  - **Thermal Cutoff & Cooldown Recovery:** Automatically triggers bypass if battery temp hits your cutoff (e.g. `42°C`), and resumes charging once cooled down to recovery threshold (e.g. `38°C`).
   - **Plug/Unplug Watchdog:** Automatically releases bypass votes when USB is unplugged.
 - **Root Manager Compatibility:** Works seamlessly on **KernelSU**, **Magisk**, and **APatch**.
-- **CLI Utility (`xm-bypass`):** Control via terminal (`xm-bypass on|off|status|limit|temp|web`).
+- **CLI Utility (`xm-bypass`):** Control via terminal (`xm-bypass on|off|status|temp|web`).
 - **Zero-Install Standalone Option:** Includes `scripts/standalone_bypass.sh` for direct execution via ADB/Shizuku/Termux without flashing.
 
 ---
@@ -107,11 +106,8 @@ su -c xm-bypass on
 # Restore normal fast charging:
 su -c xm-bypass off
 
-# Set auto-bypass target to 80% (auto-resumes at 75%):
-su -c xm-bypass limit 80
-
-# Set thermal protection threshold to 42°C:
-su -c xm-bypass temp 42
+# Set thermal protection cutoff (42°C) and cooldown recovery (38°C):
+su -c xm-bypass temp 42 38
 
 # Background daemon management:
 su -c xm-bypass daemon status
@@ -136,7 +132,6 @@ su -c xm-bypass log
     quick eff_client:bypass 0
 ---------------------------------------------
   Daemon Status:      RUNNING (PID 2410)
-  Auto Limit Target:  80% (Resume at 75%)
   Thermal Limit:      42.0°C (Resume at 38.0°C)
 =============================================
 ```
@@ -151,20 +146,14 @@ Configuration is stored at `/data/adb/xm_bypass/xm_bypass.conf`:
 # 1 = Enable automatic daemon monitoring, 0 = Manual control only
 AUTO_BYPASS_ENABLED=1
 
-# Percentage threshold to switch to bypass charging
-CHARGE_LIMIT=80
-
-# Percentage threshold to resume charging
-RESUME_LIMIT=75
-
 # Thermal cutoff (in tenths of °C: 420 = 42.0°C)
 TEMP_LIMIT=420
 
-# Thermal recovery threshold (380 = 38.0°C)
+# Thermal recovery threshold to resume charging (380 = 38.0°C)
 TEMP_RESUME=380
 
 # Check intervals in seconds
-CHECK_INTERVAL_CHARGING=5
+CHECK_INTERVAL_CHARGING=3
 CHECK_INTERVAL_DISCHARGING=30
 ```
 

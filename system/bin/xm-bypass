@@ -27,9 +27,6 @@ load_config() {
     ONLY_SCREEN_ON=1
     GAME_BYPASS_ENABLED=1
     GAME_LIST="com.miHoYo.GenshinImpact,com.miHoYo.hkrpg,com.HoYoverse.Nap,com.mobile.legends,com.dts.freefireth,com.tencent.tmgp.pubgmhd,com.riotgames.league.wildrift,com.kurogame.wutheringwaves.global"
-    CHARGE_LIMIT_ENABLED=1
-    CHARGE_LIMIT=80
-    RESUME_LIMIT=75
     TEMP_TRIGGER_ENABLED=1
     TEMP_LIMIT=420
     TEMP_RESUME=380
@@ -167,9 +164,6 @@ output_json_status() {
     "only_screen_on": $ONLY_SCREEN_ON,
     "game_bypass": $GAME_BYPASS_ENABLED,
     "games_list": "$GAME_LIST",
-    "charge_limit_enabled": $CHARGE_LIMIT_ENABLED,
-    "charge_limit": $CHARGE_LIMIT,
-    "resume_limit": $RESUME_LIMIT,
     "temp_trigger_enabled": $TEMP_TRIGGER_ENABLED,
     "temp_limit": $TEMP_LIMIT,
     "temp_resume": $TEMP_RESUME
@@ -230,7 +224,6 @@ show_status() {
     echo "    - Screen-On Only: $([ "$ONLY_SCREEN_ON" = "1" ] && echo "ENABLED" || echo "DISABLED")"
     echo "    - Game Bypass:    $([ "$GAME_BYPASS_ENABLED" = "1" ] && echo "ENABLED" || echo "DISABLED")"
     echo "    - Thermal Limit:  $((TEMP_LIMIT / 10)).$((TEMP_LIMIT % 10))°C (Resume: $((TEMP_RESUME / 10)).$((TEMP_RESUME % 10))°C)"
-    echo "    - Battery Limit:  ${CHARGE_LIMIT}% (Resume: ${RESUME_LIMIT}%)"
     echo "============================================="
 }
 
@@ -431,8 +424,7 @@ show_help() {
     echo "  games                  List configured custom game packages"
     echo "  game-add <pkg>         Add a custom game package name"
     echo "  game-remove <pkg>      Remove a game package name"
-    echo "  limit <percentage>     Set target battery % for auto-bypass (e.g. xm-bypass limit 80)"
-    echo "  temp <celsius>         Set thermal cutoff in °C (e.g. xm-bypass temp 42)"
+    echo "  temp <cutoff> [cool]   Set thermal cutoff & recovery in °C (e.g. xm-bypass temp 42 38)"
     echo "  config <key> <val>     Update a configuration key value"
     echo "  daemon start|stop|restart|status"
     echo "  log                    Print recent background daemon logs"
@@ -521,22 +513,20 @@ case "$1" in
         set_config_val "GAME_LIST" "\"$new_list\""
         echo "[✓] Removed $pkg from game list"
         ;;
-    limit|set-limit)
-        if [ -z "$2" ]; then
-            echo "[!] Usage: xm-bypass limit <percentage>"
-            exit 1
-        fi
-        set_config_val "CHARGE_LIMIT" "$2"
-        set_config_val "RESUME_LIMIT" "$(( $2 - 5 ))"
-        ;;
     temp|set-temp)
         if [ -z "$2" ]; then
-            echo "[!] Usage: xm-bypass temp <celsius>"
+            echo "[!] Usage: xm-bypass temp <cutoff_celsius> [cooldown_celsius]"
             exit 1
         fi
         val_tenths=$(( $2 * 10 ))
         set_config_val "TEMP_LIMIT" "$val_tenths"
-        set_config_val "TEMP_RESUME" "$(( val_tenths - 40 ))"
+        if [ -n "$3" ]; then
+            resume_tenths=$(( $3 * 10 ))
+        else
+            resume_tenths=$(( val_tenths - 40 ))
+        fi
+        set_config_val "TEMP_RESUME" "$resume_tenths"
+        echo "[✓] Thermal Protection configured: Cutoff=${2}°C, Cooldown Recovery=$(( resume_tenths / 10 ))°C"
         ;;
     daemon)
         manage_daemon "$2"
