@@ -74,10 +74,35 @@ Tested and verified live on **Xiaomi 17** connected to a high-wattage smart char
 
 ---
 
+## 📸 Screenshots & WebUI Dashboard
+
+<div align="center">
+  <table>
+    <tr>
+      <th align="center">⚡ Bypass Active (True 0 mA Pass-Through)</th>
+      <th align="center">🔋 Normal Fast Charging</th>
+    </tr>
+    <tr>
+      <td><img src="assets/screenshot_bypass_active.jpg" width="340" alt="Bypass Active"></td>
+      <td><img src="assets/screenshot_fast_charging.jpg" width="340" alt="Fast Charging"></td>
+    </tr>
+    <tr>
+      <th align="center">🧊 Smart Automation & Thermal Cooldown</th>
+      <th align="center">🎮 Game & Multitasking Detection</th>
+    </tr>
+    <tr>
+      <td><img src="assets/screenshot_smart_automation.jpg" width="340" alt="Smart Automation"></td>
+      <td><img src="assets/screenshot_game_multitasking.jpg" width="340" alt="Game Detection"></td>
+    </tr>
+  </table>
+</div>
+
+---
+
 ## 📦 Installation
 
 ### Method 1: Magisk / KernelSU / APatch (Recommended)
-1. Download `Xiaomi-Surge-MCA-Bypass-v1.0.0.zip` from [Releases](https://github.com/cramqin/Xiaomi17BypassChargingModule/releases).
+1. Download `Xiaomi-Surge-MCA-Bypass-v1.4.0.zip` from [Releases](https://github.com/cramqin/Xiaomi17BypassChargingModule/releases).
 2. Open your root manager app (**KernelSU**, **Magisk**, or **APatch**).
 3. Navigate to **Modules** -> **Install from storage**.
 4. Select the `.zip` file and reboot your device.
