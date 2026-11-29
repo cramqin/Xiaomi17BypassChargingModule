@@ -1,0 +1,35 @@
+name: Build & Release Magisk/KernelSU Module
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Package Module ZIP
+        run: |
+          VERSION="${GITHUB_REF_NAME:-v1.0.0}"
+          ZIP_NAME="Xiaomi-Surge-MCA-Bypass-${VERSION}.zip"
+          zip -r9 "$ZIP_NAME" \
+            module.prop \
+            customize.sh \
+            service.sh \
+            config \
+            scripts \
+            system \
+            -x "*.git*" "*build.sh*" "*.DS_Store*"
+          echo "ZIP_NAME=$ZIP_NAME" >> $GITHUB_ENV
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          files: ${{ env.ZIP_NAME }}
+          generate_release_notes: true

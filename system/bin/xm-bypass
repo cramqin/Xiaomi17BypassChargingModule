@@ -1,0 +1,267 @@
+#!/system/bin/sh
+#
+# Xiaomi Surge MCA Bypass Charging CLI Utility
+# Developed for Xiaomi 17 and Snapdragon 8 Elite / Xiaomi MCA Surge Charging Architecture
+# Author: cramqin
+#
+
+MCA_NODE="/sys/class/xm_power/charger/charge_interface/charge_enable"
+if [ ! -f "$MCA_NODE" ]; then
+    MCA_NODE="/sys/devices/platform/soc/soc:mca_charge_interface/charge_enable"
+fi
+
+BATTERY_CURRENT="/sys/class/power_supply/battery/current_now"
+BATTERY_CAPACITY="/sys/class/power_supply/battery/capacity"
+BATTERY_TEMP="/sys/class/power_supply/battery/temp"
+BATTERY_STATUS="/sys/class/power_supply/battery/status"
+BATTERY_VOLT="/sys/class/power_supply/battery/voltage_now"
+USB_ONLINE="/sys/class/power_supply/usb/online"
+
+CONFIG_FILE="/data/adb/xm_bypass/xm_bypass.conf"
+MODULE_CONFIG="/data/adb/modules/xiaomi_mca_bypass/config/xm_bypass.conf"
+PID_FILE="/data/adb/xm_bypass/daemon.pid"
+LOG_FILE="/data/adb/xm_bypass/daemon.log"
+
+# Load config
+if [ -f "$CONFIG_FILE" ]; then
+    . "$CONFIG_FILE"
+elif [ -f "$MODULE_CONFIG" ]; then
+    . "$MODULE_CONFIG"
+else
+    CHARGE_LIMIT=80
+    RESUME_LIMIT=75
+    TEMP_LIMIT=420
+    TEMP_RESUME=380
+fi
+
+check_root() {
+    if [ "$(id -u)" != "0" ]; then
+        echo "[!] Error: Root privileges required. Run with 'su -c xm-bypass ...'"
+        exit 1
+    fi
+}
+
+check_mca() {
+    if [ ! -f "$MCA_NODE" ]; then
+        echo "[!] Error: Xiaomi MCA charge interface node not found."
+        echo "    This device does not appear to use the Xiaomi MCA Surge charging subsystem."
+        exit 1
+    fi
+}
+
+enable_bypass() {
+    check_root
+    check_mca
+    echo "bypass all 0" > "$MCA_NODE"
+    echo "test all 0" > "$MCA_NODE"
+    echo "[✓] Bypass Charging ACTIVATED."
+    echo "    - MCA Voter state: $(cat "$MCA_NODE" 2>/dev/null | tr '\n' ' ')"
+    sleep 1
+    local cur=$(cat "$BATTERY_CURRENT" 2>/dev/null || echo 0)
+    local cur_ma=$((cur / 1000))
+    echo "    - Battery Current: ${cur_ma} mA (0 mA = True pass-through from USB)"
+}
+
+disable_bypass() {
+    check_root
+    check_mca
+    echo "bypass all 1" > "$MCA_NODE"
+    echo "test all 1" > "$MCA_NODE"
+    echo "[✓] Bypass Charging DEACTIVATED (Normal charging restored)."
+    echo "    - MCA Voter state: $(cat "$MCA_NODE" 2>/dev/null | tr '\n' ' ')"
+    sleep 1
+    local cur=$(cat "$BATTERY_CURRENT" 2>/dev/null || echo 0)
+    local cur_ma=$((cur / 1000))
+    echo "    - Battery Current: ${cur_ma} mA"
+}
+
+show_status() {
+    check_mca
+    local cap=$(cat "$BATTERY_CAPACITY" 2>/dev/null || echo "N/A")
+    local cur=$(cat "$BATTERY_CURRENT" 2>/dev/null || echo 0)
+    local cur_ma=$((cur / 1000))
+    local temp_raw=$(cat "$BATTERY_TEMP" 2>/dev/null || echo 0)
+    local temp_c=$(awk "BEGIN {printf \"%.1f\", $temp_raw / 10}")
+    local volt_raw=$(cat "$BATTERY_VOLT" 2>/dev/null || echo 0)
+    local volt_v=$(awk "BEGIN {printf \"%.2f\", $volt_raw / 1000000}")
+    local bstatus=$(cat "$BATTERY_STATUS" 2>/dev/null || echo "Unknown")
+    local usb_on=$(cat "$USB_ONLINE" 2>/dev/null || echo 0)
+    local voters=$(cat "$MCA_NODE" 2>/dev/null || echo "None")
+
+    echo "============================================="
+    echo "  Xiaomi Surge MCA Bypass Charging Status"
+    echo "============================================="
+    echo "  Device Battery:     ${cap}% (${bstatus})"
+    echo "  Temperature:        ${temp_c}°C"
+    echo "  Battery Voltage:    ${volt_v} V"
+    if [ "$usb_on" = "1" ]; then
+        echo "  USB Power Supply:   ONLINE (Connected)"
+    else
+        echo "  USB Power Supply:   OFFLINE (Unplugged)"
+    fi
+    echo "---------------------------------------------"
+    if [ "$cur" -eq 0 ] && [ "$usb_on" = "1" ]; then
+        echo "  Current Flow:       0 mA [TRUE BYPASS ACTIVE]"
+    elif [ "$cur" -lt 0 ]; then
+        echo "  Current Flow:       ${cur_ma} mA [CHARGING]"
+    else
+        echo "  Current Flow:       +${cur_ma} mA [DISCHARGING]"
+    fi
+    echo "---------------------------------------------"
+    echo "  MCA Voter Matrix:"
+    echo "$voters" | while IFS= read -r line; do
+        echo "    $line"
+    done
+    echo "---------------------------------------------"
+    if [ -f "$PID_FILE" ] && kill -0 "$(cat "$PID_FILE" 2>/dev/null)" 2>/dev/null; then
+        echo "  Daemon Status:      RUNNING (PID $(cat "$PID_FILE"))"
+    else
+        echo "  Daemon Status:      STOPPED"
+    fi
+    echo "  Auto Limit Target:  ${CHARGE_LIMIT}% (Resume at ${RESUME_LIMIT}%)"
+    echo "  Thermal Limit:      $((TEMP_LIMIT / 10)).$((TEMP_LIMIT % 10))°C (Resume at $((TEMP_RESUME / 10)).$((TEMP_RESUME % 10))°C)"
+    echo "============================================="
+}
+
+manage_daemon() {
+    check_root
+    local action="$1"
+    local daemon_script="/data/adb/modules/xiaomi_mca_bypass/scripts/bypass_daemon.sh"
+    if [ ! -f "$daemon_script" ]; then
+        daemon_script="$(dirname "$0")/../scripts/bypass_daemon.sh"
+    fi
+    if [ ! -f "$daemon_script" ]; then
+        daemon_script="/system/bin/xm_bypass_daemon"
+    fi
+
+    case "$action" in
+        start)
+            if [ -f "$PID_FILE" ] && kill -0 "$(cat "$PID_FILE" 2>/dev/null)" 2>/dev/null; then
+                echo "[!] Daemon is already running (PID $(cat "$PID_FILE"))."
+                return
+            fi
+            mkdir -p /data/adb/xm_bypass
+            nohup sh "$daemon_script" > "$LOG_FILE" 2>&1 &
+            echo $! > "$PID_FILE"
+            echo "[✓] Daemon started (PID $(cat "$PID_FILE"))."
+            ;;
+        stop)
+            if [ -f "$PID_FILE" ]; then
+                local pid=$(cat "$PID_FILE")
+                kill -9 "$pid" 2>/dev/null
+                rm -f "$PID_FILE"
+                echo "[✓] Daemon stopped (PID $pid killed)."
+            else
+                killall -9 xm_bypass_daemon bypass_daemon.sh 2>/dev/null
+                echo "[✓] Daemon stopped."
+            fi
+            # Restore normal charging vote on stop
+            disable_bypass >/dev/null 2>&1
+            ;;
+        restart)
+            manage_daemon stop
+            sleep 1
+            manage_daemon start
+            ;;
+        status)
+            if [ -f "$PID_FILE" ] && kill -0 "$(cat "$PID_FILE" 2>/dev/null)" 2>/dev/null; then
+                echo "[✓] Daemon is running (PID $(cat "$PID_FILE"))."
+            else
+                echo "[!] Daemon is not running."
+            fi
+            ;;
+    esac
+}
+
+set_config_val() {
+    check_root
+    local key="$1"
+    local val="$2"
+    mkdir -p /data/adb/xm_bypass
+    local cfg="$CONFIG_FILE"
+    if [ ! -f "$cfg" ]; then
+        if [ -f "$MODULE_CONFIG" ]; then
+            cp "$MODULE_CONFIG" "$cfg"
+        else
+            echo "CHARGE_LIMIT=80" > "$cfg"
+            echo "RESUME_LIMIT=75" >> "$cfg"
+            echo "TEMP_LIMIT=420" >> "$cfg"
+            echo "TEMP_RESUME=380" >> "$cfg"
+            echo "AUTO_BYPASS_ENABLED=1" >> "$cfg"
+            echo "CHECK_INTERVAL_CHARGING=5" >> "$cfg"
+            echo "CHECK_INTERVAL_DISCHARGING=30" >> "$cfg"
+        fi
+    fi
+
+    if grep -q "^${key}=" "$cfg"; then
+        sed -i "s/^${key}=.*/${key}=${val}/" "$cfg"
+    else
+        echo "${key}=${val}" >> "$cfg"
+    fi
+    echo "[✓] Config updated: ${key}=${val}"
+}
+
+show_help() {
+    echo "Xiaomi Surge MCA Bypass Charging Tool"
+    echo "Usage: xm-bypass <command> [arguments]"
+    echo ""
+    echo "Commands:"
+    echo "  on, enable             Force activate bypass charging now"
+    echo "  off, disable           Resume normal charging"
+    echo "  status                 Display live battery, current, temperature, and voter state"
+    echo "  limit <percentage>     Set target battery % for auto-bypass (e.g. xm-bypass limit 80)"
+    echo "  temp <celsius>         Set thermal cutoff in °C (e.g. xm-bypass temp 42)"
+    echo "  daemon start           Start the background monitoring daemon"
+    echo "  daemon stop            Stop the background monitoring daemon"
+    echo "  daemon restart         Restart the background monitoring daemon"
+    echo "  daemon status          Check if daemon is currently active"
+    echo "  log                    Print recent background daemon logs"
+    echo "  help                   Show this help menu"
+}
+
+case "$1" in
+    on|enable)
+        enable_bypass
+        ;;
+    off|disable)
+        disable_bypass
+        ;;
+    status|"")
+        show_status
+        ;;
+    limit|set-limit)
+        if [ -z "$2" ]; then
+            echo "[!] Usage: xm-bypass limit <percentage>"
+            exit 1
+        fi
+        set_config_val "CHARGE_LIMIT" "$2"
+        set_config_val "RESUME_LIMIT" "$(( $2 - 5 ))"
+        ;;
+    temp|set-temp)
+        if [ -z "$2" ]; then
+            echo "[!] Usage: xm-bypass temp <celsius>"
+            exit 1
+        fi
+        val_tenths=$(( $2 * 10 ))
+        set_config_val "TEMP_LIMIT" "$val_tenths"
+        set_config_val "TEMP_RESUME" "$(( val_tenths - 40 ))"
+        ;;
+    daemon)
+        manage_daemon "$2"
+        ;;
+    log)
+        if [ -f "$LOG_FILE" ]; then
+            tail -n 30 "$LOG_FILE"
+        else
+            echo "No logs found at $LOG_FILE"
+        fi
+        ;;
+    help|--help|-h)
+        show_help
+        ;;
+    *)
+        echo "[!] Unknown command: $1"
+        show_help
+        exit 1
+        ;;
+esac
