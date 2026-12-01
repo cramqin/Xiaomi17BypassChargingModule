@@ -176,19 +176,6 @@ while true; do
         fi
     fi
 
-    # 3. Manual Override Check (respect user's manual ON/OFF toggle when screen is awake)
-    MANUAL_OVERRIDE=$(cat "$MANUAL_OVERRIDE_FILE" 2>/dev/null || echo "none")
-    if [ "$MANUAL_OVERRIDE" = "force_on" ]; then
-        if [ "$CURRENT_BYPASS_STATE" != "1" ]; then
-            echo "$(date '+%Y-%m-%d %H:%M:%S') [DAEMON] Manual override active: Holding bypass ON."
-            hw_set_bypass_on
-            CURRENT_BYPASS_STATE=1
-            LAST_REASON="Manual Override ON"
-        fi
-        sleep "$CHECK_INTERVAL_CHARGING" & wait $! 2>/dev/null
-        continue
-    fi
-
     FOCUSED_PKG=$(get_focused_pkg)
 
     SHOULD_BYPASS=0

@@ -33,23 +33,9 @@ check_mca() {
 }
 
 enable_bypass() {
-    check_root
-    check_mca
-    local usb_on=$(cat "$USB_ONLINE" 2>/dev/null || echo 0)
-    if [ "$usb_on" != "1" ]; then
-        echo "[!] Error: USB charger is disconnected."
-        echo "    Bypass charging requires an active USB power connection."
-        return 1
-    fi
-    mkdir -p "$CONFIG_DIR"
-    echo "force_on" > "$MANUAL_OVERRIDE_FILE"
-    hw_set_bypass_on
-    echo "[✓] Bypass Charging ACTIVATED."
-    echo "    - MCA Voter state: $(cat "$MCA_NODE" 2>/dev/null | tr '\n' ' ')"
-    sleep 1
-    local cur=$(cat "$BATTERY_CURRENT" 2>/dev/null || echo 0)
-    local cur_ma=$((cur / 1000))
-    echo "    - Battery Current: ${cur_ma} mA (0 mA = True pass-through from USB)"
+    echo "[!] Manual bypass toggle was removed in v1.7.0."
+    echo "    Bypass is now 100% automatic (Game Detection, Thermal Cooldown, or Battery Target)."
+    return 1
 }
 
 disable_bypass() {
