@@ -1405,8 +1405,10 @@
         document.getElementById('tempSlider').value = cutoffC;
         document.getElementById('tempLimitLabel').textContent = cutoffC + '°C';
       }
-      if (document.activeElement !== document.getElementById('tempResumeSlider')) {
-        document.getElementById('tempResumeSlider').value = resumeC;
+      const resumeSlider = document.getElementById('tempResumeSlider');
+      resumeSlider.max = Math.max(30, cutoffC - 2);
+      if (document.activeElement !== resumeSlider) {
+        resumeSlider.value = resumeC;
         document.getElementById('tempResumeLabel').textContent = resumeC + '°C';
       }
 
@@ -1748,6 +1750,7 @@
     async function onTempLimitSlider(val) {
       val = parseInt(val);
       const resumeSlider = document.getElementById('tempResumeSlider');
+      resumeSlider.max = Math.max(30, val - 2);
       let currentResume = parseInt(resumeSlider.value);
       if (val <= currentResume + 1) {
         currentResume = Math.max(30, val - 2);
