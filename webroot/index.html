@@ -1038,7 +1038,7 @@
           <span>Cutoff Temperature</span>
           <span id="tempLimitLabel" class="slider-val">42°C</span>
         </div>
-        <input type="range" id="tempSlider" min="38" max="48" step="1" value="42" oninput="onTempLimitSlider(this.value)">
+        <input type="range" id="tempSlider" min="38" max="48" step="1" value="42" oninput="onTempLimitSlider(this.value)" onchange="onTempLimitCommit(this.value)">
       </div>
 
       <div class="slider-container" style="margin-top: 14px;">
@@ -1046,7 +1046,7 @@
           <span>Cooldown Recovery Temperature</span>
           <span id="tempResumeLabel" class="slider-val">38°C</span>
         </div>
-        <input type="range" id="tempResumeSlider" min="30" max="44" step="1" value="38" oninput="onTempResumeSlider(this.value)">
+        <input type="range" id="tempResumeSlider" min="30" max="44" step="1" value="38" oninput="onTempResumeSlider(this.value)" onchange="onTempResumeCommit(this.value)">
       </div>
     </div>
 
@@ -1747,7 +1747,8 @@
       setTimeout(fetchStatus, 500);
     }
 
-    async function onTempLimitSlider(val) {
+    let tempLimitDebounce = null;
+    function onTempLimitSlider(val) {
       val = parseInt(val);
       const resumeSlider = document.getElementById('tempResumeSlider');
       resumeSlider.max = Math.max(30, val - 2);
@@ -1758,15 +1759,26 @@
         document.getElementById('tempResumeLabel').textContent = currentResume + '°C';
       }
       document.getElementById('tempLimitLabel').textContent = val + '°C';
-      if (hasKsu()) {
-        await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass temp ' + val + ' ' + currentResume);
-      } else {
+      if (state && state.config) {
         state.config.temp_limit = val * 10;
         state.config.temp_resume = currentResume * 10;
       }
+      clearTimeout(tempLimitDebounce);
+      tempLimitDebounce = setTimeout(() => onTempLimitCommit(val), 150);
     }
 
-    async function onTempResumeSlider(val) {
+    async function onTempLimitCommit(val) {
+      clearTimeout(tempLimitDebounce);
+      val = parseInt(val);
+      const currentResume = parseInt(document.getElementById('tempResumeSlider').value);
+      if (hasKsu()) {
+        await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass temp ' + val + ' ' + currentResume);
+      }
+      setTimeout(fetchStatus, 300);
+    }
+
+    let tempResumeDebounce = null;
+    function onTempResumeSlider(val) {
       val = parseInt(val);
       const limitSlider = document.getElementById('tempSlider');
       let currentLimit = parseInt(limitSlider.value);
@@ -1775,11 +1787,24 @@
         document.getElementById('tempResumeSlider').value = val;
       }
       document.getElementById('tempResumeLabel').textContent = val + '°C';
-      if (hasKsu()) {
-        await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass temp ' + currentLimit + ' ' + val);
-      } else {
+      if (state && state.config) {
         state.config.temp_resume = val * 10;
       }
+      clearTimeout(tempResumeDebounce);
+      tempResumeDebounce = setTimeout(() => onTempResumeCommit(val), 150);
+    }
+
+    async function onTempResumeCommit(val) {
+      clearTimeout(tempResumeDebounce);
+      val = parseInt(val);
+      const currentLimit = parseInt(document.getElementById('tempSlider').value);
+      if (val >= currentLimit - 1) {
+        val = currentLimit - 2;
+      }
+      if (hasKsu()) {
+        await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass temp ' + currentLimit + ' ' + val);
+      }
+      setTimeout(fetchStatus, 300);
     }
 
     let batterySliderDebounce = null;
