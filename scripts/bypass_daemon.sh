@@ -160,22 +160,6 @@ while true; do
         THERMAL_CUTOFF_ACTIVE=0
     fi
 
-    # 2. Screen state check (when ONLY_SCREEN_ON is enabled)
-    # If battery target pass-through or thermal cooldown is active, it stays active even when screen is locked!
-    if [ "$ONLY_SCREEN_ON" = "1" ] && [ "$BATTERY_TARGET_ACTIVE" -eq 0 ] && [ "$THERMAL_CUTOFF_ACTIVE" -eq 0 ]; then
-        if [ "$(is_screen_awake)" != "true" ]; then
-            # Screen is OFF: disengage bypass to charge at full speed while asleep
-            if [ "$CURRENT_BYPASS_STATE" != "0" ]; then
-                echo "$(date '+%Y-%m-%d %H:%M:%S') [DAEMON] Screen is OFF. Resuming fast charging while screen is locked."
-                hw_set_bypass_off
-                CURRENT_BYPASS_STATE=0
-                LAST_REASON=""
-            fi
-            sleep 3 & wait $! 2>/dev/null
-            continue
-        fi
-    fi
-
     FOCUSED_PKG=$(get_focused_pkg)
 
     SHOULD_BYPASS=0

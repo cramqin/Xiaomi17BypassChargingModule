@@ -997,18 +997,6 @@
   <div class="card">
     <div class="card-title">Smart Automation</div>
 
-    <!-- Screen On Only -->
-    <div class="setting-row">
-      <div class="setting-info">
-        <div class="setting-title">Only When Screen On</div>
-        <div class="setting-desc">Auto-resume fast charging when phone is locked or screen is turned off</div>
-      </div>
-      <label class="mi-switch">
-        <input type="checkbox" id="screenOnSwitch" onchange="updateConfig('ONLY_SCREEN_ON', this.checked ? 1 : 0)">
-        <span class="slider"></span>
-      </label>
-    </div>
-
     <!-- Game Auto-Bypass -->
     <div class="setting-row" style="flex-direction: column; align-items: stretch;">
       <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -1409,7 +1397,6 @@
       }
 
       // 5. Config switches
-      document.getElementById('screenOnSwitch').checked = state.config.only_screen_on === 1;
       document.getElementById('gameBypassSwitch').checked = state.config.game_bypass === 1;
       document.getElementById('tempTriggerSwitch').checked = state.config.temp_trigger_enabled === 1;
       const cutoffC = Math.round((state.config.temp_limit || 420) / 10);
