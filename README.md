@@ -85,13 +85,13 @@ Tested and verified live on **Xiaomi 17** connected to a high-wattage smart char
 - **True Hardware Pass-Through:** Eliminates battery heat and degradation during gaming or heavy workloads by drawing power directly from USB.
 - **🎨 Integrated WebUI Dashboard:** Responsive dark dashboard integrated into KernelSU and APatch module view (and accessible in any browser via `su -c xm-bypass web`).
 - **🧊 Zero-Wakelock Smart Automation (`bypass_daemon.sh`):**
-  - **Only When Screen Is On:** When you lock your phone or turn off the screen, bypass is automatically disengaged so your device charges at full fast-charging speed while idle!
   - **Auto Game Detection:** Automatically detects foreground games (e.g. Genshin Impact, MLBB, PUBG, etc.) and engages bypass immediately.
   - **Thermal Cutoff & Cooldown Recovery:** Automatically triggers bypass if battery temp hits your cutoff (e.g. `42°C`), and resumes charging once cooled down to recovery threshold (e.g. `38°C`).
   - **Battery Level Pass-Through:** Automatically locks into pass-through mode when battery hits your target (e.g. `80%`). Operates even with screen OFF to protect battery health and prevent overnight degradation!
+  - **Screen-State Independent:** Bypass engages and holds regardless of whether the screen is on or locked.
   - **Plug/Unplug Watchdog:** Automatically releases bypass votes when USB is unplugged.
 - **Root Manager Compatibility:** Works seamlessly on **KernelSU**, **Magisk**, and **APatch**.
-- **CLI Utility (`xm-bypass`):** Control via terminal (`xm-bypass on|off|status|target|temp|web`).
+- **CLI Utility (`xm-bypass`):** Control via terminal (`xm-bypass status|target|temp|game-add|web`). Manual `on/off` toggles were removed in v1.7.0 — bypass is fully automatic.
 - **Zero-Install Standalone Option:** Includes `scripts/standalone_bypass.sh` for direct execution via ADB/Shizuku/Termux without flashing.
 
 ---
@@ -99,7 +99,7 @@ Tested and verified live on **Xiaomi 17** connected to a high-wattage smart char
 ## 📦 Installation
 
 ### Method 1: Magisk / KernelSU / APatch (Recommended)
-1. Download `Xiaomi-Surge-MCA-Bypass-v1.4.0.zip` from [Releases](https://github.com/cramqin/Xiaomi17BypassChargingModule/releases).
+1. Download the latest `Xiaomi-Surge-MCA-Bypass-v*.zip` from [Releases](https://github.com/cramqin/Xiaomi17BypassChargingModule/releases).
 2. Open your root manager app (**KernelSU**, **Magisk**, or **APatch**).
 3. Navigate to **Modules** -> **Install from storage**.
 4. Select the `.zip` file and reboot your device.
@@ -180,6 +180,8 @@ TEMP_RESUME=380
 
 # 1 = Battery level pass-through enabled (works even with screen OFF)
 BATTERY_BYPASS_ENABLED=1
+
+# Target battery percentage to engage pass-through (e.g. 80%)
 BATTERY_BYPASS_LEVEL=80
 
 # Check intervals in seconds

@@ -1232,7 +1232,6 @@
               bypass: { active: false },
               foreground_app: "com.mobile.legends",
               config: {
-                only_screen_on: 1,
                 game_bypass: 1,
                 games_list: "com.mobile.legends,com.miHoYo.GenshinImpact,com.tencent.tmgp.pubgmhd",
                 temp_trigger_enabled: 1,
@@ -1762,7 +1761,6 @@
       if (hasKsu()) {
         await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass config ' + key + ' ' + val);
       } else {
-        if (key === 'ONLY_SCREEN_ON') state.config.only_screen_on = val;
         if (key === 'GAME_BYPASS_ENABLED') state.config.game_bypass = val;
         if (key === 'TEMP_TRIGGER_ENABLED') state.config.temp_trigger_enabled = val;
         if (key === 'BATTERY_BYPASS_ENABLED') state.config.battery_bypass_enabled = val;

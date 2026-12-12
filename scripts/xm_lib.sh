@@ -71,7 +71,6 @@ wake_daemon() {
 # Safe key-value config loader (never executes code)
 load_config() {
     AUTO_BYPASS_ENABLED=1
-    ONLY_SCREEN_ON=1
     GAME_BYPASS_ENABLED=1
     GAME_LIST="com.miHoYo.GenshinImpact,com.miHoYo.hkrpg,com.HoYoverse.Nap,com.mobile.legends,com.dts.freefireth,com.tencent.tmgp.pubgmhd,com.riotgames.league.wildrift,com.kurogame.wutheringwaves.global"
     TEMP_TRIGGER_ENABLED=1
@@ -93,7 +92,6 @@ load_config() {
 
         case "$key" in
             AUTO_BYPASS_ENABLED) AUTO_BYPASS_ENABLED="${val:-1}" ;;
-            ONLY_SCREEN_ON) ONLY_SCREEN_ON="${val:-1}" ;;
             GAME_BYPASS_ENABLED) GAME_BYPASS_ENABLED="${val:-1}" ;;
             GAME_LIST) GAME_LIST="${val:-}" ;;
             TEMP_TRIGGER_ENABLED) TEMP_TRIGGER_ENABLED="${val:-1}" ;;
@@ -150,14 +148,6 @@ set_config_val() {
 }
 
 # Android telemetry helpers
-is_screen_awake() {
-    local wake=$(dumpsys power 2>/dev/null | grep -m 1 "mWakefulness=")
-    case "$wake" in
-        *Awake*|*mWakefulness=1*) echo "true" ;;
-        *) echo "false" ;;
-    esac
-}
-
 get_focused_pkg() {
     local focus=$(dumpsys window 2>/dev/null | grep -m 1 "mCurrentFocus")
     echo "$focus" | awk -F'/' '{print $1}' | awk '{print $NF}'

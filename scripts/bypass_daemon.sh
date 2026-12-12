@@ -5,7 +5,7 @@
 # - Isolated thermal cutoff and cooldown recovery state machine
 # - Event-cached foreground game detection (zero polling overhead)
 # - Battery target pass-through (operates even with screen OFF)
-# - Screen-on only bypass with full charging while locked
+# - Bypass engages regardless of screen state
 # Author: cramqin
 #
 
@@ -161,32 +161,14 @@ while true; do
     fi
 
     FOCUSED_PKG=$(get_focused_pkg)
-    SCREEN_AWAKE=$(is_screen_awake)
 
     SHOULD_BYPASS=0
     REASON=""
 
     # 4. Check Battery Pass-Through Target (highest priority automation)
-    # Operates even with screen OFF: battery health protection outranks ONLY_SCREEN_ON.
     if [ "$BATTERY_TARGET_ACTIVE" -eq 1 ]; then
         SHOULD_BYPASS=1
         REASON="Battery target reached (${CAP}% >= ${BATTERY_BYPASS_LEVEL}%)"
-    fi
-
-    # 4.5 Screen-on-only gate: while locked, discharge comfort/thermal triggers so
-    # overnight charging stays at full speed. Only gates TEMP/GAME reasons.
-    if [ "$SHOULD_BYPASS" -eq 0 ] && [ "$ONLY_SCREEN_ON" = "1" ] && [ "$SCREEN_AWAKE" != "true" ]; then
-        SHOULD_BYPASS=0
-        REASON=""
-        if [ "$CURRENT_BYPASS_STATE" != "0" ]; then
-            echo "$(date '+%Y-%m-%d %H:%M:%S') [DAEMON] Screen OFF + ONLY_SCREEN_ON=1: releasing bypass for full-speed charging"
-            hw_set_bypass_off
-            CURRENT_BYPASS_STATE=0
-            LAST_REASON=""
-        fi
-        THERMAL_CUTOFF_ACTIVE=0
-        sleep "$CHECK_INTERVAL_CHARGING" & wait $! 2>/dev/null
-        continue
     fi
 
     # 5. Check Thermal Trigger & Cooldown

@@ -61,7 +61,6 @@ output_json_status() {
     local bstatus=$(cat "$BATTERY_STATUS" 2>/dev/null || echo "Unknown")
     local usb_on=$(cat "$USB_ONLINE" 2>/dev/null || echo 0)
     local voters=$(cat "$MCA_NODE" 2>/dev/null | tr '\n' ';' | sed 's/;$//')
-    local awake=$(is_screen_awake)
     local cur_pkg=$(get_focused_pkg)
 
     local d_running="false"
@@ -114,9 +113,6 @@ output_json_status() {
     "active": $is_bypass,
     "voters": "$voters"
   },
-  "screen": {
-    "awake": $awake
-  },
   "foreground_app": "$cur_pkg",
   "daemon": {
     "running": $d_running,
@@ -124,7 +120,6 @@ output_json_status() {
   },
   "config": {
     "auto_bypass": $AUTO_BYPASS_ENABLED,
-    "only_screen_on": $ONLY_SCREEN_ON,
     "game_bypass": $GAME_BYPASS_ENABLED,
     "games_list": "$safe_games",
     "temp_trigger_enabled": $TEMP_TRIGGER_ENABLED,
@@ -150,7 +145,6 @@ show_status() {
     local bstatus=$(cat "$BATTERY_STATUS" 2>/dev/null || echo "Unknown")
     local usb_on=$(cat "$USB_ONLINE" 2>/dev/null || echo 0)
     local voters=$(cat "$MCA_NODE" 2>/dev/null || echo "None")
-    local screen_state=$(is_screen_awake)
     local cur_pkg=$(get_focused_pkg)
 
     echo "============================================="
@@ -164,7 +158,6 @@ show_status() {
     else
         echo "  USB Power Supply:   OFFLINE (Unplugged)"
     fi
-    echo "  Screen State:       $([ "$screen_state" = "true" ] && echo "AWAKE (ON)" || echo "ASLEEP (OFF)")"
     echo "  Focused App:        ${cur_pkg:-None}"
     echo "---------------------------------------------"
     if [ "$cur" -eq 0 ] && [ "$usb_on" = "1" ]; then
@@ -186,7 +179,6 @@ show_status() {
         echo "  Daemon Status:      STOPPED"
     fi
     echo "  Smart Automation Features:"
-    echo "    - Screen-On Only: $([ "$ONLY_SCREEN_ON" = "1" ] && echo "ENABLED" || echo "DISABLED")"
     echo "    - Game Bypass:    $([ "$GAME_BYPASS_ENABLED" = "1" ] && echo "ENABLED" || echo "DISABLED")"
     echo "    - Thermal Limit:  $((TEMP_LIMIT / 10)).$((TEMP_LIMIT % 10))°C (Resume: $((TEMP_RESUME / 10)).$((TEMP_RESUME % 10))°C)"
     echo "    - Battery Target: $([ "$BATTERY_BYPASS_ENABLED" = "1" ] && echo "${BATTERY_BYPASS_LEVEL}%" || echo "DISABLED")"
@@ -452,7 +444,6 @@ show_help() {
     echo "  list-apps [--json]     List third-party installed apps"
     echo "  scan-games [--json]    Scan device for all installed games"
     echo "  check-game <pkg>       Analyze if an app is recognized as a game"
-    echo "  screen-on <1|0>        Enable/disable screen-on only bypass"
     echo "  game-mode <1|0>        Enable/disable auto-bypass when gaming"
     echo "  games                  List configured custom game packages"
     echo "  game-add <pkg>         Add a custom game package name"
@@ -502,10 +493,6 @@ case "$1" in
         ;;
     check-game)
         check_game "$2"
-        ;;
-    screen-on)
-        check_root
-        set_config_val "ONLY_SCREEN_ON" "$2"
         ;;
     game-mode)
         check_root
