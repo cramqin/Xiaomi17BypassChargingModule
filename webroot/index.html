@@ -1256,6 +1256,29 @@
       }
     }
 
+    // Slider drag tracking: stops the 3s status poll from snapping sliders
+    // mid-drag (jumping values) and briefly after release (commit race).
+    var draggingSlider = null;
+    var sliderBusyUntil = 0;
+    function sliderIsBusy(el) {
+      return document.activeElement === el || Date.now() < sliderBusyUntil;
+    }
+    ['tempSlider', 'tempResumeSlider', 'batteryTargetSlider'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      ['touchstart', 'pointerdown'].forEach(function (ev) {
+        el.addEventListener(ev, function () { draggingSlider = el; }, { passive: true });
+      });
+      ['touchend', 'touchcancel', 'pointerup', 'pointercancel', 'blur'].forEach(function (ev) {
+        el.addEventListener(ev, function () {
+          if (draggingSlider === el) {
+            draggingSlider = null;
+            sliderBusyUntil = Date.now() + 900;
+          }
+        }, { passive: true });
+      });
+    });
+
     function renderState() {
       if (!state) return;
 
@@ -1401,13 +1424,14 @@
       document.getElementById('tempTriggerSwitch').checked = state.config.temp_trigger_enabled === 1;
       const cutoffC = Math.round((state.config.temp_limit || 420) / 10);
       const resumeC = Math.round((state.config.temp_resume || 380) / 10);
-      if (document.activeElement !== document.getElementById('tempSlider')) {
-        document.getElementById('tempSlider').value = cutoffC;
+      const limitSlider = document.getElementById('tempSlider');
+      if (!sliderIsBusy(limitSlider)) {
+        limitSlider.value = cutoffC;
         document.getElementById('tempLimitLabel').textContent = cutoffC + '°C';
       }
       const resumeSlider = document.getElementById('tempResumeSlider');
       resumeSlider.max = Math.max(30, cutoffC - 2);
-      if (document.activeElement !== resumeSlider) {
+      if (!sliderIsBusy(resumeSlider)) {
         resumeSlider.value = resumeC;
         document.getElementById('tempResumeLabel').textContent = resumeC + '°C';
       }
@@ -1415,8 +1439,9 @@
       // Battery Pass-Through Target
       document.getElementById('batteryTargetSwitch').checked = state.config.battery_bypass_enabled === 1;
       const targetLvl = state.config.battery_bypass_level || 80;
-      if (document.activeElement !== document.getElementById('batteryTargetSlider')) {
-        document.getElementById('batteryTargetSlider').value = targetLvl;
+      const targetSlider = document.getElementById('batteryTargetSlider');
+      if (!sliderIsBusy(targetSlider)) {
+        targetSlider.value = targetLvl;
         document.getElementById('batteryTargetLabel').textContent = targetLvl + '%';
       }
 
@@ -1767,10 +1792,11 @@
     async function onTempLimitCommit(val) {
       val = parseInt(val);
       const currentResume = parseInt(document.getElementById('tempResumeSlider').value);
+      sliderBusyUntil = Date.now() + 1200;
       if (hasKsu()) {
         await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass temp ' + val + ' ' + currentResume);
       }
-      setTimeout(fetchStatus, 300);
+      setTimeout(fetchStatus, 400);
     }
 
     function onTempResumeSlider(val) {
@@ -1793,10 +1819,11 @@
       if (val >= currentLimit - 1) {
         val = currentLimit - 2;
       }
+      sliderBusyUntil = Date.now() + 1200;
       if (hasKsu()) {
         await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass temp ' + currentLimit + ' ' + val);
       }
-      setTimeout(fetchStatus, 300);
+      setTimeout(fetchStatus, 400);
     }
 
     function onBatteryTargetSlider(val) {
@@ -1813,10 +1840,11 @@
       if (state && state.config) {
         state.config.battery_bypass_level = val;
       }
+      sliderBusyUntil = Date.now() + 1200;
       if (hasKsu()) {
         await runCommand('sh /data/adb/modules/xiaomi_mca_bypass/system/bin/xm-bypass config BATTERY_BYPASS_LEVEL ' + val);
       }
-      setTimeout(fetchStatus, 300);
+      setTimeout(fetchStatus, 400);
     }
 
     // Polling loop

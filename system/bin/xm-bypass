@@ -357,6 +357,90 @@ list_apps() {
     fi
 }
 
+# Minimal busybox/toybox-compatible static HTTP server (no python dependency).
+# Serves one directory over 127.0.0.1 using inetd-style handling via nc.
+xm_web_serve() {
+    local root="$1"
+    local port="$2"
+
+    # Pick an available netcat. Toybox nc -l is single-shot, so loop per connection.
+    local NC_BIN=""
+    for cand in nc netcat; do
+        command -v "$cand" >/dev/null 2>&1 && NC_BIN="$cand" && break
+    done
+    if [ -z "$NC_BIN" ]; then
+        echo "[!] No nc/netcat available for WebUI server."
+        return 1
+    fi
+
+    local tmp_req="/data/local/tmp/.xm_web_req.$$"
+    local tmp_resp="/data/local/tmp/.xm_web_resp.$$"
+    while true; do
+        # Blocking accept; one connection per nc invocation.
+        # Toybox nc needs stdin data ready when the connection arrives, so feed the
+        # response through a pre-built script that waits for the request file first.
+        rm -f "$tmp_req" "$tmp_resp"
+        REQ_FILE="$tmp_req" xm_web_handle "$root" > "$tmp_resp" 2>/dev/null &
+        local handler_pid=$!
+        # nc blocks until a client connects; handler blocks on request file.
+        # Keep stdin of nc open for 2s: toybox nc sends only after seeing stdin data.
+        { sleep 2; cat "$tmp_resp" 2>/dev/null; } | "$NC_BIN" -l -p "$port" > "$tmp_req" 2>/dev/null
+        wait "$handler_pid" 2>/dev/null
+    done
+}
+
+# Build HTTP response from request in $REQ_FILE, emit on stdout
+xm_web_handle() {
+    local root="$1"
+
+    # Wait until the request file has content (toybox nc flushes after accept)
+    local i=0
+    while [ ! -s "$REQ_FILE" ] && [ "$i" -lt 40 ]; do
+        sleep 0.05
+        i=$((i + 1))
+    done
+    [ -s "$REQ_FILE" ] || return 1
+
+    # Read request line + headers
+    local request_line="" header="" path="/" method="GET"
+    IFS= read -r request_line < "$REQ_FILE"
+    method=$(echo "$request_line" | awk '{print $1}')
+    path=$(echo "$request_line" | awk '{print $2}')
+    # Remaining headers ignored for a static single-file UI
+
+    # Strip query string, normalize
+    path=${path%%\?*}
+    case "$path" in
+        ""|"/") path="/index.html" ;;
+    esac
+    # Prevent path traversal
+    case "$path" in
+        *..*) printf 'HTTP/1.0 403 Forbidden\r\nContent-Length: 0\r\n\r\n'; return ;;
+    esac
+
+    local file="$root$path"
+    if [ ! -f "$file" ]; then
+        printf 'HTTP/1.0 404 Not Found\r\nContent-Type: text/plain\r\nContent-Length: 9\r\n\r\nNot Found'
+        return
+    fi
+
+    local mime="application/octet-stream"
+    case "$file" in
+        *.html|*.htm) mime="text/html; charset=utf-8" ;;
+        *.css)        mime="text/css" ;;
+        *.js)         mime="application/javascript" ;;
+        *.png)        mime="image/png" ;;
+        *.jpg|*.jpeg) mime="image/jpeg" ;;
+        *.svg)        mime="image/svg+xml" ;;
+        *.ico)        mime="image/x-icon" ;;
+        *.json)       mime="application/json" ;;
+    esac
+
+    local size=$(wc -c < "$file")
+    printf 'HTTP/1.0 200 OK\r\nContent-Type: %s\r\nContent-Length: %s\r\nConnection: close\r\n\r\n' "$mime" "$size"
+    cat "$file"
+}
+
 show_help() {
     echo "Xiaomi Surge MCA Bypass Charging Tool"
     echo "Usage: xm-bypass <command> [arguments]"
@@ -508,8 +592,12 @@ case "$1" in
         if [ ! -d "$WEBROOT" ]; then
             WEBROOT="/data/adb/modules/xiaomi_mca_bypass/webroot"
         fi
-        echo "[✓] Starting WebUI at http://localhost:${PORT}"
-        cd "$WEBROOT" && python -m http.server "$PORT"
+        if [ ! -f "$WEBROOT/index.html" ]; then
+            echo "[!] WebUI files not found at $WEBROOT"
+            exit 1
+        fi
+        echo "[✓] Starting WebUI at http://localhost:${PORT} (Ctrl+C to stop)"
+        xm_web_serve "$WEBROOT" "$PORT"
         ;;
     help|--help|-h)
         show_help
